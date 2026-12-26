@@ -2,7 +2,7 @@
   {
     "id": "quadro-1-flora",
     "code": "Quadro 1",
-    "title": "Quadro 1 – Composição florística do PNML II: espécies registradas nas parcelas de campo, flora ameaçada de extinção e táxons comuns da Floresta de Restinga e Manguezal de Balneário Barra do Sul (SC)",
+    "title": "Quadro 1 – Composição florística do PNML II: espécies registradas nas parcelas e caminhamentos de campo, flora ameaçada de extinção e táxons comuns da Floresta de Restinga e Manguezal de Balneário Barra do Sul (SC)",
     "shortTitle": "Composição florística do PNML II: espécies registradas nas parcelas de campo, flora ameaçada de extinção e táxons comuns da Floresta de Restinga e Manguezal de Balneário Barra do Sul (SC)",
     "category": "flora",
     "categoryLabel": "Flora Ameaçada, Campo (n = 2) & Restinga (SC)",
@@ -181,6 +181,20 @@
         "Bromélia-gigante / Gravatá",
         "Epífita tanque estruturante de dossel maduro",
         "Flora comum regional / Fotolivro PNML II (Restinga SC)"
+      ],
+      [
+        "Epífita (Bromeliaceae)",
+        "Nidularium procerum",
+        "Bromélia-tanque / Gravatá",
+        "Bromélia nativa de sub-bosque úmido e dossel de restinga",
+        "Acervo fotográfico de campo (Holowka, 2026, no prelo)"
+      ],
+      [
+        "Hemiepífita / Trepadeira",
+        "Monstera adansonii Schott",
+        "Costela-de-adão-miúda",
+        "Hemiepífita/trepadeira nativa de sub-bosque úmido sombreado",
+        "Acervo fotográfico de campo (Holowka, 2026, no prelo)"
       ],
       [
         "Arbórea (Fragmento)",
@@ -1006,8 +1020,8 @@
   {
     "id": "tabela-9",
     "code": "Tabela 9",
-    "title": "Tabela 9 – Matriz síntese de transição secular e probabilidades de Markov entre 1957 e 2023 (66 anos, em ha e %)",
-    "shortTitle": "Matriz síntese de transição secular e probabilidades de Markov entre 1957 e 2023 (66 anos, em ha e %)",
+    "title": "Tabela 9 – Matriz síntese de transição multidecadal e probabilidades de Markov entre 1957 e 2023 (66 anos, em ha e %)",
+    "shortTitle": "Matriz síntese de transição multidecadal e probabilidades de Markov entre 1957 e 2023 (66 anos, em ha e %)",
     "category": "dinamica",
     "categoryLabel": "Dinâmica 1957–2023 & Paisagem",
     "headers": [
@@ -1017,7 +1031,7 @@
       "Classe 2: Restinga Arbórea",
       "Classe 3: Manguezal",
       "Total 1957 (ha)",
-      "Persistência Secular (%)"
+      "Persistência Multidecadal (%)"
     ],
     "rows": [
       [
@@ -2056,7 +2070,7 @@
         "871",
         "674",
         "1.800 pixels",
-        "OA = 92,83%",
+        "OA = 92,83% (holdout 70/30) • LOPO-CV = 96,67% (29/30 sub-parcelas)",
         "K̂ = 0,8835"
       ],
       [

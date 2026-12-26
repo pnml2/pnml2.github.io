@@ -214,5 +214,140 @@
     "credit": "Acervo 360° / Fotolivro PNML II",
     "src": "media/album/full/24_360_panorama_180_canal_linguado.jpg",
     "thumb": "media/album/thumbs/24_360_panorama_180_canal_linguado.jpg"
+  },
+  {
+    "id": "25_drone_zenital_dossel_jeriva",
+    "category": "drone",
+    "title": "Vista Zenital do Dossel Fechado da Restinga Arbórea",
+    "caption": "Textura de copas contínuas com emergentes e palmeiras jerivá na Zona de Intangibilidade (ZI), evidenciando a alta complexidade estrutural da floresta madura.",
+    "credit": "Acervo RPAS / PNML II (DJI — 23/04/2026)",
+    "src": "media/album/full/25_drone_zenital_dossel_jeriva.jpg",
+    "thumb": "media/album/thumbs/25_drone_zenital_dossel_jeriva.jpg"
+  },
+  {
+    "id": "26_drone_contraste_aterro_br280",
+    "category": "drone",
+    "title": "Contraste Hidrodinâmico no Aterro da Rodovia BR-280",
+    "caption": "Seccionamento histórico do Canal do Linguado (1935): águas calmas e banco arenoso submerso ao sul contrastando com o setor norte fortemente assoreado.",
+    "credit": "Acervo RPAS / PNML II (DJI — 23/04/2026)",
+    "src": "media/album/full/26_drone_contraste_aterro_br280.jpg",
+    "thumb": "media/album/thumbs/26_drone_contraste_aterro_br280.jpg"
+  },
+  {
+    "id": "27_drone_br280_lodo_vila_antenor",
+    "category": "drone",
+    "title": "Planície de Lodo Exposto, BR-280 e Borda da Vila Antenor",
+    "caption": "Extensos bancos de sedimento fino expostos na maré baixa junto ao aterro rodoviário e à área consolidada da Vila Antenor (ZOCF).",
+    "credit": "Acervo RPAS / PNML II (DJI — 23/04/2026)",
+    "src": "media/album/full/27_drone_br280_lodo_vila_antenor.jpg",
+    "thumb": "media/album/thumbs/27_drone_br280_lodo_vila_antenor.jpg"
+  },
+  {
+    "id": "28_drone_ponta_sul_babitonga",
+    "category": "drone",
+    "title": "Extremidade Sul da Ilha do Linguado na Baía da Babitonga",
+    "caption": "Vista oblíqua da porção sul do parque mostrando o encontro entre a floresta densa de restinga, as faixas de transição e o canal aberto.",
+    "credit": "Acervo RPAS / PNML II (DJI — 23/04/2026)",
+    "src": "media/album/full/28_drone_ponta_sul_babitonga.jpg",
+    "thumb": "media/album/thumbs/28_drone_ponta_sul_babitonga.jpg"
+  },
+  {
+    "id": "29_drone_enseada_marisma_mangue",
+    "category": "drone",
+    "title": "Enseada Abrigada com Franja de Manguezal e Marismas",
+    "caption": "Recorte semicircular de águas calmas protegido por cinturão contínuo de manguezal e campos de marisma na Zona de Preservação Entremarés (ZPE).",
+    "credit": "Acervo RPAS / PNML II (DJI — 23/04/2026)",
+    "src": "media/album/full/29_drone_enseada_marisma_mangue.jpg",
+    "thumb": "media/album/thumbs/29_drone_enseada_marisma_mangue.jpg"
+  },
+  {
+    "id": "30_drone_meandros_canal_linguado",
+    "category": "drone",
+    "title": "Meandros Estuarinos e Ilhotas do Canal do Linguado",
+    "caption": "Perspectiva longitudinal do corredor estuarino conectando os bosques insulares do PNML II à matriz da Baía da Babitonga.",
+    "credit": "Acervo RPAS / PNML II (DJI — 23/04/2026)",
+    "src": "media/album/full/30_drone_meandros_canal_linguado.jpg",
+    "thumb": "media/album/thumbs/30_drone_meandros_canal_linguado.jpg"
+  },
+  {
+    "id": "31_drone_palmeiras_jeriva_margem",
+    "category": "drone",
+    "title": "Agrupamento de Palmeiras Jerivá na Orla Florestal",
+    "caption": "Sobrevoo em baixa altitude destacando indivíduos adultos de jerivá (Syagrus romanzoffiana) emergindo na transição entre o canal e a restinga arbórea.",
+    "credit": "Prof. Dr. Sandro A. Rhoden / Expedição PNML II (DJI)",
+    "src": "media/album/full/31_drone_palmeiras_jeriva_margem.jpg",
+    "thumb": "media/album/thumbs/31_drone_palmeiras_jeriva_margem.jpg"
+  },
+  {
+    "id": "32_drone_gradiente_apicum_restinga",
+    "category": "drone",
+    "title": "Gradiente Ecológico: Canal, Manguezal, Apicum e Restinga",
+    "caption": "Zonação topográfica completa visível do ar: franja de manguezal à direita, clareiras hipersalinas de apicum ao centro e dossel contínuo da restinga arbórea à esquerda.",
+    "credit": "Prof. Dr. Sandro A. Rhoden / Expedição PNML II (DJI)",
+    "src": "media/album/full/32_drone_gradiente_apicum_restinga.jpg",
+    "thumb": "media/album/thumbs/32_drone_gradiente_apicum_restinga.jpg"
+  },
+  {
+    "id": "33_campo_equipe_tronco_olandi",
+    "category": "campo",
+    "title": "Registro Fotográfico no Interior da Mata Madura",
+    "caption": "Pesquisador documentando árvores de grande porte e epífitas durante o levantamento florístico e fitossociológico nas parcelas presenciais do PNML II.",
+    "credit": "Prof. Dr. Eduardo A. W. Ribeiro / Expedição PNML II",
+    "src": "media/album/full/33_campo_equipe_tronco_olandi.jpg",
+    "thumb": "media/album/thumbs/33_campo_equipe_tronco_olandi.jpg"
+  },
+  {
+    "id": "34_campo_medicao_pegadas_trena",
+    "category": "campo",
+    "title": "Biometria de Pegadas de Fauna Silvestre em Campo",
+    "caption": "Medição de rastros recentes de mamíferos silvestres sobre o sedimento lodoso das margens durante os caminhamentos diagnósticos da equipe SEMMAM/IFC.",
+    "credit": "Biól. Rodrigo Oszika (Apoio de Campo — SEMMAM)",
+    "src": "media/album/full/34_campo_medicao_pegadas_trena.jpg",
+    "thumb": "media/album/thumbs/34_campo_medicao_pegadas_trena.jpg"
+  },
+  {
+    "id": "35_campo_navegacao_espelho_mangue",
+    "category": "campo",
+    "title": "Navegação de Acesso pela Orla do Manguezal",
+    "caption": "Deslocamento embarcado da equipe científica pelo Canal do Linguado, revelando o espelho d'água calmo e o perfil florestal do Morro do Linguado ao fundo.",
+    "credit": "Prof. Dr. Sandro A. Rhoden / Expedição PNML II",
+    "src": "media/album/full/35_campo_navegacao_espelho_mangue.jpg",
+    "thumb": "media/album/thumbs/35_campo_navegacao_espelho_mangue.jpg"
+  },
+  {
+    "id": "36_campo_desembarque_rancho_orla",
+    "category": "campo",
+    "title": "Ponto de Desembarque na Orla da Ilha do Linguado",
+    "caption": "Antiga estrutura rústica de pesca na borda estuarina utilizada como referência logística de desembarque nas campanhas de inventário de campo.",
+    "credit": "Prof. Dr. Sandro A. Rhoden / Expedição PNML II",
+    "src": "media/album/full/36_campo_desembarque_rancho_orla.jpg",
+    "thumb": "media/album/thumbs/36_campo_desembarque_rancho_orla.jpg"
+  },
+  {
+    "id": "37_campo_raizes_mangue_vermelho",
+    "category": "campo",
+    "title": "Raízes-Escora de Mangue-Vermelho na Maré Baixa",
+    "caption": "Registro aproximado em campo dos rizóforos de Rhizophora mangle fixando o sedimento anóxico rico em Carbono Azul na margem do parque.",
+    "credit": "Prof. Dr. Sandro A. Rhoden / Expedição PNML II",
+    "src": "media/album/full/37_campo_raizes_mangue_vermelho.jpg",
+    "thumb": "media/album/thumbs/37_campo_raizes_mangue_vermelho.jpg"
+  },
+  {
+    "id": "38_campo_avistamento_guara_barco",
+    "category": "campo",
+    "title": "Monitoramento Embarcado de Avifauna (Guará-Vermelho)",
+    "caption": "Avistamento de guará-vermelho (Eudocimus ruber) pousado na transição entre o manguezal e a floresta durante o transecto náutico de monitoramento.",
+    "credit": "Prof. Dr. Eduardo A. W. Ribeiro / Expedição PNML II",
+    "src": "media/album/full/38_campo_avistamento_guara_barco.jpg",
+    "thumb": "media/album/thumbs/38_campo_avistamento_guara_barco.jpg"
+  },
+  {
+    "id": "39_campo_vestigio_dispersao_jeriva",
+    "category": "campo",
+    "title": "Evidência de Dispersão de Sementes por Fauna Nativa",
+    "caption": "Vestígio de cachorro-do-mato (Cerdocyon thous) com frutos de jerivá dispersos na trilha — indicador direto de regeneração ecológica ativa no PNML II.",
+    "credit": "Prof. Dr. Eduardo A. W. Ribeiro / Expedição PNML II",
+    "src": "media/album/full/39_campo_vestigio_dispersao_jeriva.jpg",
+    "thumb": "media/album/thumbs/39_campo_vestigio_dispersao_jeriva.jpg"
   }
 ]
