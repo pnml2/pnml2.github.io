@@ -6,13 +6,13 @@
   <title>PNML II — Observatório Geoespacial 3D, Flora, Carbono Azul e Plano de Manejo</title>
   <link rel="icon" type="image/png" href="assets/logos/favicon_pnml2.png" />
   <link rel="apple-touch-icon" href="assets/logos/favicon_pnml2.png" />
-  <meta name="description" content="Observatório Digital Público do Parque Natural Municipal do Linguado II (Balneário Barra do Sul, SC — Dissertação v13 Final): Modelo 3D RPAS-LiDAR 4K, Comparador 1957↔2023, Tour Virtual 360°, Flora Ameaçada e Parcelas de Campo (n=2), Carbono Azul e Fotolivro." />
+  <meta name="description" content="Observatório Digital Público do Parque Natural Municipal do Linguado II (Balneário Barra do Sul, SC — Dissertação v24 Final): Modelo 3D RPAS-LiDAR 4K, Comparador 1957↔2023, Tour Virtual 360°, Flora Ameaçada e Parcelas de Campo (n=2), Carbono Azul e Fotolivro." />
 
   <!-- Open Graph / Compartilhamento Público (WhatsApp, Redes Sociais & QR Code) -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:title" content="Parque Natural Municipal do Linguado II — Observatório Geoespacial 3D, Flora &amp; Carbono Azul" />
-  <meta property="og:description" content="Explore o modelo 3D RPAS-LiDAR 4K, comparador histórico 1957↔2023, tour virtual 360°, flora ameaçada, parcelas de campo (n=2) e dados auditados da Dissertação v13 Final (PPGTA/IFC &amp; SEMMAM)." />
+  <meta property="og:description" content="Explore o modelo 3D RPAS-LiDAR 4K, comparador histórico 1957↔2023, tour virtual 360°, flora ameaçada, parcelas de campo (n=2) e dados auditados da Dissertação v24 Final (PPGTA/IFC &amp; SEMMAM)." />
   <meta property="og:url" content="https://pnml2.github.io/" />
   <meta property="og:image" content="https://pnml2.github.io/media/album/full/01_drone_panorama_ilha_linguado.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -147,7 +147,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
     <!-- ==================================================================== -->
-    <!-- ABA 1: VISÃO GERAL & INDICADORES OFICIAIS (DADOS AUDITADOS v13)      -->
+    <!-- ABA 1: VISÃO GERAL & INDICADORES OFICIAIS (DADOS AUDITADOS v24)      -->
     <!-- ==================================================================== -->
     <section id="panel-visao-geral" role="tabpanel" aria-labelledby="tab-visao-geral" class="tab-panel space-y-8">
 
@@ -174,7 +174,7 @@
                 📸 Entrar no Tour 360°
               </button>
               <button type="button" onclick="switchTab('album-fotos', true)" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur border border-white/25 text-white cursor-pointer">
-                🚁 Álbum (24 Fotos)
+                🚁 Álbum (39 Fotos)
               </button>
             </div>
           </figcaption>
@@ -203,6 +203,7 @@
       <!-- Faixa de Navegação Interna ("Nesta página:") -->
       <nav class="on-this-page" aria-label="Navegação rápida desta aba">
         <span class="font-bold text-slate-500 uppercase tracking-wider text-[10.5px]">Nesta página:</span>
+        <a href="#sec-sobre-observatorio">Sobre o Portal</a>
         <a href="#sec-kpis">Indicadores</a>
         <a href="#sec-flow-videos">Vídeos Imersivos</a>
         <a href="#sec-graficos">Dinâmica 1957–2023</a>
@@ -216,10 +217,43 @@
         <a href="#sec-placas-trilha">Placas de Trilha</a>
       </nav>
 
+      <!-- Bloco de Boas-Vindas para Público Amplo: O que é este Observatório? -->
+      <section id="sec-sobre-observatorio" class="bg-white border border-slate-200 border-l-4 border-l-[#005F73] rounded-2xl p-5 sm:p-6 shadow-sm" aria-label="O que é este Observatório Digital">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div>
+            <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-100 text-[#005F73]">
+              Guia Rápido para Visitantes, Escolas &amp; Gestores
+            </span>
+            <h2 class="mt-1 text-lg sm:text-xl font-bold text-[#1B4332]">O que é este Observatório?</h2>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-500">Acesso 100% Público e Gratuito • CC BY 4.0</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-700 leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold text-[#1B4332] text-sm mb-1">🎓 Pesquisa Pública (Mestrado PPGTA / IFC)</div>
+            <p>
+              Plataforma desenvolvida no Mestrado Profissional em Tecnologia e Ambiente do <strong>Instituto Federal Catarinense (IFC – Campus Araquari)</strong> em parceria com a <strong>SEMMAM de Balneário Barra do Sul</strong>, reunindo a linha de base científica para o futuro <strong>Plano de Manejo</strong> do Parque Natural Municipal do Linguado II (Decreto nº 2.015/2024).
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200">
+            <div class="font-bold text-[#1B4332] text-sm mb-1">🧭 Produtos Reunidos em Um Só Lugar</div>
+            <p>
+              Explore o <strong>Modelo 3D a laser (RPAS-LiDAR)</strong>, o <strong>Tour Virtual 360°</strong> (27 pontos na mata e no manguezal), o <strong>Comparador Histórico 1957 ↔ 2023</strong>, o <strong>Fotolivro gratuito (40 páginas)</strong>, <strong>Placas de Trilha (PDF A4)</strong>, a <strong>Dissertação v24 Final (188 f.)</strong> e camadas abertas para QGIS.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-cyan-50/60 border border-cyan-200">
+            <div class="font-bold text-[#005F73] text-sm mb-1">🛰️ Fontes Oficiais &amp; Parcerias</div>
+            <p>
+              Integra aerofotos históricas (<strong>DSG 1957</strong>; <strong>SPU 1978</strong>), perfilamento <strong>LiDAR estadual (SDS/SC 2012)</strong>, voo <strong>RPAS-LiDAR 2023</strong> (UNIVALI / GPB / MPF / Terra Brasil), inventário <strong>FlorestaSC (IFFSC/FURB)</strong>, levantamentos presenciais em campo e bases municipais (<strong>SEMMAM/PMMA</strong>).
+            </p>
+          </div>
+        </div>
+      </section>
+
       <!-- Cards KPI Principais (com traduções de escala e Glossário Científico) -->
       <div id="sec-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <article class="kpi-card border-l-4 border-l-[#1B4332]">
-          <div class="text-xs font-bold uppercase tracking-wider text-[#2D6A4F]">Área Física Consolidada</div>
+          <div class="text-xs font-bold uppercase tracking-wider text-[#2D6A4F]">Área Total do Parque</div>
           <div class="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900">176,27 ha</div>
           <div class="mt-0.5 text-[11.5px] font-bold text-[#1B4332]">≈ 247 campos de futebol</div>
           <p class="mt-1 text-xs text-slate-600">
@@ -256,7 +290,7 @@
         </article>
 
         <article class="kpi-card border-l-4 border-l-amber-600">
-          <div class="text-xs font-bold uppercase tracking-wider text-amber-700">Maturidade Sucessional (CONAMA 417)</div>
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-700">Floresta Madura (CONAMA 417)</div>
           <div class="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900">86,40%</div>
           <p class="mt-1.5 text-xs text-slate-600">
             <strong>66,95 ha</strong> em Estágio Avançado (37,53 ha) ou Primário c/ Emergentes (29,42 ha; H<sub>máx</sub> 17,46 m na MP-A, 18,40 m no CHM e 21,40 m na nuvem bruta; modelagem
@@ -369,7 +403,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h2 class="text-lg font-bold text-[#1B4332]">Estágios Sucessionais (CONAMA 417/2009)</h2>
-              <p class="text-xs text-slate-600">Random Forest / IFFSC na Restinga Arbórea (77,49 ha; OA = 92,83% — consistência algorítmica no holdout 70/30, complementar ao censo de campo).</p>
+              <p class="text-xs text-slate-600">Random Forest / IFFSC na Restinga Arbórea (77,49 ha; LOPO-CV = 96,67% em 29/30 sub-parcelas; holdout 70/30 OA = 92,83%, complementar ao censo de campo).</p>
             </div>
             <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-[#1B4332]">
               86,40% Madura
@@ -439,7 +473,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#E9D8A6]/60 text-[#1B4332]">
-              Regeneração Secular pós-1935 • Co-registro Cartográfico 1:18.000
+              Regeneração Multidecadal pós-1935 • Co-registro Cartográfico 1:18.000
             </span>
             <h2 class="mt-1 text-lg sm:text-xl font-bold text-[#1B4332]">Comparador Interativo Antes × Depois (1957 ↔ 2023)</h2>
             <p class="text-xs text-slate-600 mt-0.5">
@@ -542,7 +576,7 @@
             <div class="ambient-banner-overlay-estuary" aria-hidden="true"></div>
             <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-lg font-bold text-white drop-shadow-sm">Valoração Híbrida de Carbono Azul</h2>
+                <h2 class="text-lg font-bold text-white drop-shadow-sm">Carbono Azul — Estoque Climático do Parque</h2>
                 <p class="text-xs text-slate-100/95 mt-0.5">Híbrido Tier 2–3 (RPAS-LiDAR espacial Tier 3 + alometria regional IFFSC) + Tier 2 Solo (0–100 cm)</p>
               </div>
               <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/20 backdrop-blur border border-white/30 text-white">±16,47% Incerteza</span>
@@ -569,14 +603,14 @@
         </div>
       </div>
 
-      <!-- Card Compacto: Âncora Empírica de Campo (n = 2 • 0,02 ha — Dissertação v13 Final) -->
+      <!-- Card Compacto: Âncora Empírica de Campo (n = 2 • 0,02 ha — Dissertação v24 Final) -->
       <div class="bg-white border border-slate-200 border-l-4 border-l-[#1B4332] rounded-2xl p-5 sm:p-6 shadow-sm">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
           <div>
             <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#1B4332]">
-              Verdade Terrestre Presencial • Dissertação v13 Final
+              Verdade Terrestre Presencial • Dissertação v24 Final
             </span>
-            <h2 class="mt-1 text-lg sm:text-xl font-bold text-[#1B4332]">Âncora Empírica de Campo (n = 2 • 0,02 ha) — Convergência Campo × RPAS-LiDAR</h2>
+            <h2 class="mt-1 text-lg sm:text-xl font-bold text-[#1B4332]">Inventário Presencial na Mata (Parcelas de Campo • n = 2)</h2>
             <p class="text-xs text-slate-600 mt-0.5">
               Duas unidades amostrais exploratórias de 10 m × 10 m (CAP ≥ 12 cm; SIRGAS 2000 / UTM 22S): <strong>UA 1</strong> (<code>733.359,11 E; 7.081.780,85 N</code>) e <strong>UA 2</strong> (<code>733.369,30 E; 7.081.733,01 N</code>).
             </p>
@@ -608,7 +642,7 @@
           <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
             <div class="text-[10.5px] font-bold uppercase tracking-wider text-amber-800">Índice Discriminante IFFSC</div>
             <div class="mt-1 text-lg font-extrabold text-slate-900">Y = 7,56 (Avançado)</div>
-            <p class="mt-1 text-slate-700"><strong>Y = 6,69</strong> na UA 1 e <strong>Y = 8,15</strong> na UA 2 (ambos <strong>≥ 6,2</strong>), confirmando <strong>Estágio Avançado</strong> em campo.</p>
+            <p class="mt-1 text-slate-700"><strong>Y = 6,69</strong> na UA 1 e <strong>Y = 8,15</strong> na UA 2 (ambos <strong>≥ 5,65</strong>), confirmando <strong>Estágio Avançado</strong> em campo.</p>
           </div>
         </div>
 
@@ -635,7 +669,7 @@
               </p>
             </div>
             <button id="btn-flora-quadro1" type="button" onclick="openFloraTable('quadro-1-flora')" class="text-xs font-bold px-3.5 py-2 rounded-lg bg-[#E9D8A6] hover:bg-white text-[#1B4332] shadow-sm transition shrink-0 cursor-pointer">
-              🌿 Ver Lista Completa da Flora (Quadro 1 • <span id="quadro1-taxon-count">49</span> Táxons)
+              🌿 Ver Lista Completa da Flora (Quadro 1 • <span id="quadro1-taxon-count">51</span> Táxons)
             </button>
           </div>
         </div>
@@ -740,9 +774,9 @@
             <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-[#E9D8A6]">
               Publicação Gratuita • Acervo Educativo
             </span>
-            <h2 class="text-lg sm:text-xl font-bold text-white">Leve o Parque com Você — Fotolivro Digital (32 páginas)</h2>
+            <h2 class="text-lg sm:text-xl font-bold text-white">Leve o Parque com Você — Fotolivro Digital (40 páginas)</h2>
             <p class="text-xs sm:text-sm text-slate-100/90">
-              Baixe ou leia no navegador o Fotolivro <em>Canal do Linguado e Parque Natural Municipal do Linguado II</em>: história de 1907–2023, flora das restingas, fauna estuarina e pranchas de drone (7,47 MB).
+              Baixe ou leia no navegador o Fotolivro <em>Canal do Linguado e Parque Natural Municipal do Linguado II</em>: história de 1907–2023, flora das restingas, fauna estuarina e pranchas de drone (14,16 MB).
             </p>
           </div>
           <div class="flex flex-wrap gap-2.5 shrink-0">
@@ -785,7 +819,7 @@
             </button>
           </div>
           <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
-            <div class="font-bold text-amber-900 text-sm">2. Leitura do Fotolivro (32 páginas)</div>
+            <div class="font-bold text-amber-900 text-sm">2. Leitura do Fotolivro (40 páginas)</div>
             <p class="mt-1 text-slate-700 leading-relaxed">
               Material gratuito com a história do Canal do Linguado (1907–2023), guia visual da flora de restinga, fauna estuarina e pranchas de drone para impressão.
             </p>
@@ -900,11 +934,11 @@
           <div class="mt-3 pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 leading-relaxed">
             <div>
               <strong class="text-slate-900">Sensores &amp; Geodesia:</strong><br />
-              Aerofotos 1957 (DSG) e 1978 (SPU), LiDAR ALS 2012 (SDS/SC; 2,4 pts/m²) e RPAS-LiDAR 2023 (UNIVALI; 80,4 pts/m²), harmonizados em SIRGAS 2000 / UTM 22S e hgeoHNOR2020 (+0,34 m).
+              Aerofotos 1957 (DSG) e 1978 (SPU), LiDAR ALS 2012 (SDS/SC; 2,4 pts/m²) e RPAS-LiDAR 2023 (UNIVALI; 80,4 pts/m²; ortomosaico consolidado 0,10 m), harmonizados em SIRGAS 2000 / UTM 22S e hgeoHNOR2020 (+0,34 m).
             </div>
             <div>
               <strong class="text-slate-900">Acurácia &amp; Validação:</strong><br />
-              Auditoria temática independente por Olofsson et al. (2014) (n = 311; OAw = 94,14%) + holdout espacial 70/30 no Random Forest CONAMA 417 (OA = 92,83%, consistência algorítmica).
+              Auditoria temática independente por Olofsson et al. (2014) (n = 311; OAw = 94,14%) + validação LOPO-CV no Random Forest CONAMA 417 (96,67%; 29/30 sub-parcelas; holdout 70/30 OA = 92,83%).
             </div>
             <div>
               <strong class="text-slate-900">Carbono Azul &amp; Incerteza:</strong><br />
@@ -1351,14 +1385,15 @@
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-lg sm:text-xl font-bold text-[#1B4332]">Álbum Público de Fotografias — Drone, Ecossistemas &amp; Fauna</h2>
-            <p class="text-xs text-slate-600">Seleção curada das campanhas aéreas (RPAS/DJI), biodiversidade ameaçada da Baía da Babitonga, expedições em solo e projeções 360°. Clique para ampliar.</p>
+            <h2 class="text-lg sm:text-xl font-bold text-[#1B4332]">Álbum Público de Fotografias — Drone, Equipes em Campo, Ecossistemas &amp; Fauna</h2>
+            <p class="text-xs text-slate-600">Seleção curada das campanhas aéreas (RPAS/DJI), bastidores da equipe científica em campo, biodiversidade ameaçada da Baía da Babitonga e projeções 360°. Clique para ampliar.</p>
           </div>
           <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtros do Álbum de Fotos">
-            <button type="button" class="filter-chip active" data-album-filter="all" onclick="renderAlbumGrid('all')">Todas (24)</button>
-            <button type="button" class="filter-chip" data-album-filter="drone" onclick="renderAlbumGrid('drone')">🚁 Drone / Aéreas (9)</button>
+            <button type="button" class="filter-chip active" data-album-filter="all" onclick="renderAlbumGrid('all')">Todas (39)</button>
+            <button type="button" class="filter-chip" data-album-filter="drone" onclick="renderAlbumGrid('drone')">🚁 Drone / Aéreas (17)</button>
+            <button type="button" class="filter-chip" data-album-filter="campo" onclick="renderAlbumGrid('campo')">🧭 Equipes em Campo (7)</button>
             <button type="button" class="filter-chip" data-album-filter="fauna" onclick="renderAlbumGrid('fauna')">🦅 Fauna Ameaçada (6)</button>
-            <button type="button" class="filter-chip" data-album-filter="ecossistemas" onclick="renderAlbumGrid('ecossistemas')">🌿 Ecossistemas &amp; Campo (5)</button>
+            <button type="button" class="filter-chip" data-album-filter="ecossistemas" onclick="renderAlbumGrid('ecossistemas')">🌿 Ecossistemas (5)</button>
             <button type="button" class="filter-chip" data-album-filter="arte360" onclick="renderAlbumGrid('arte360')">🌐 Little Planet 360° (4)</button>
           </div>
         </div>
@@ -1370,16 +1405,16 @@
     </section>
 
     <!-- ==================================================================== -->
-    <!-- ABA 5: MAPAS, NUVENS 3D & TABELAS CIENTÍFICAS DA DISSERTAÇÃO (v13)   -->
+    <!-- ABA 5: MAPAS, NUVENS 3D & TABELAS CIENTÍFICAS DA DISSERTAÇÃO (v24)   -->
     <!-- ==================================================================== -->
     <section id="panel-acervo-cientifico" role="tabpanel" aria-labelledby="tab-acervo-cientifico" class="tab-panel space-y-8" hidden>
 
-      <!-- Bloco 1: Seleção Curada de 18 Pranchas Cartográficas, Nuvens LiDAR 3D e Gráficos (dentre as 28 figuras da v13) -->
+      <!-- Bloco 1: Seleção Curada de 18 Pranchas Cartográficas, Nuvens LiDAR 3D e Gráficos (dentre as 28 figuras da v24) -->
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-lg sm:text-xl font-bold text-[#1B4332]">Mapas Cartográficos, Nuvens LiDAR 3D &amp; Gráficos — Dissertação v13 Final</h2>
-            <p class="text-xs text-slate-600">Seleção curada de <strong>18 pranchas principais</strong> dentre as <strong>28 figuras da Dissertação v13 Final</strong> (base 2023), otimizadas para inspeção em tela cheia. Clique para ampliar.</p>
+            <h2 class="text-lg sm:text-xl font-bold text-[#1B4332]">Mapas Cartográficos, Nuvens LiDAR 3D &amp; Gráficos — Dissertação v24 Final</h2>
+            <p class="text-xs text-slate-600">Seleção curada de <strong>18 pranchas principais</strong> dentre as <strong>28 figuras da Dissertação v24 Final</strong> (base 2023), otimizadas para inspeção em tela cheia. Clique para ampliar.</p>
           </div>
           <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtros das Figuras da Dissertação">
             <button type="button" class="filter-chip active" data-fig-filter="all" onclick="renderFigurasGrid('all')">Seleção Curada (18 / 28)</button>
@@ -1394,11 +1429,11 @@
         </div>
       </div>
 
-      <!-- Bloco 2: Quadros Florístico-Fitossociológicos + 23 Tabelas Auditadas da Dissertação v13 -->
+      <!-- Bloco 2: Quadros Florístico-Fitossociológicos + 23 Tabelas Auditadas da Dissertação v24 -->
       <div id="tabelas-cientificas-box" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-lg sm:text-xl font-bold text-[#005F73]">Quadros de Flora/Fitossociologia e Tabelas da Dissertação v13 Final (25 Conjuntos)</h2>
+            <h2 class="text-lg sm:text-xl font-bold text-[#005F73]">Quadros de Flora/Fitossociologia e Tabelas da Dissertação v24 Final (25 Conjuntos)</h2>
             <p class="text-xs text-slate-600">Flora geral (Quadro 1), fitossociologia das 17 espécies em 2 parcelas de campo (Quadro 2), dinâmica 1957–2023, LiDAR 3D, Carbono Azul, Olofsson e 6 zonas SNUC.</p>
           </div>
           <search class="w-full lg:w-72">
@@ -1422,7 +1457,7 @@
         <!-- Filtros rápidos de Status de Ameaça para o Quadro 1 (Flora) -->
         <div id="flora-threat-bar" class="flex flex-wrap items-center gap-1.5 mb-4 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs" role="group" aria-label="Filtros de conservação da Flora (Quadro 1)">
           <span class="font-bold text-[#1B4332] text-[11px] mr-1">Filtro Flora (Quadro 1):</span>
-          <button type="button" class="filter-chip active" data-flora-threat="all" onclick="setFloraThreatFilter('all')">Todos (49)</button>
+          <button type="button" class="filter-chip active" data-flora-threat="all" onclick="setFloraThreatFilter('all')">Todos (51)</button>
           <button type="button" class="filter-chip" data-flora-threat="cren" onclick="setFloraThreatFilter('cren')">CR / EN (Ameaçadas)</button>
           <button type="button" class="filter-chip" data-flora-threat="vu" onclick="setFloraThreatFilter('vu')">VU (Vulneráveis)</button>
           <button type="button" class="filter-chip" data-flora-threat="endemica" onclick="setFloraThreatFilter('endemica')">Endêmicas SC</button>
@@ -1458,12 +1493,12 @@
               Obra visual e documental que reconstitui a cicatriz hidroviária do aterramento do Canal do Linguado (1907–1935), a evolução cartográfica da paisagem costeira (<strong>1957–2023</strong>), a flora dos terraços arenosos e manguezais, e registros de fauna ameaçada bioindicadora da Baía da Babitonga — com destaque para o guará (<em>Eudocimus ruber</em>), o guaiamum (<em>Cardisoma guanhumi</em> — CR-SC/VU-BR), o caranguejo-uçá (<em>Ucides cordatus</em>) e a toninha (<em>Pontoporia blainvillei</em>).
             </p>
             <ul class="text-xs text-slate-600 space-y-1.5 border-t border-slate-200 pt-3">
-              <li>• <strong>Formato Web Otimizado (32 páginas):</strong> 7,47 MB (carregamento rápido via QR Code).</li>
+              <li>• <strong>Formato Web Otimizado (40 páginas):</strong> 14,16 MB (carregamento rápido via QR Code).</li>
               <li>• <strong>Conteúdo integrado:</strong> fotografias aéreas RPAS, mapas históricos 1957–2023 e modelagem 3D.</li>
             </ul>
             <div class="flex flex-wrap gap-2.5 pt-1">
               <a href="docs/Fotolivro_Canal_do_Linguado_PNML_II.pdf" download class="btn-primary">
-                ⬇ Baixar Fotolivro (PDF • 7,47 MB)
+                ⬇ Baixar Fotolivro (PDF • 14,16 MB)
               </a>
               <a href="docs/Fotolivro_Canal_do_Linguado_PNML_II.pdf" target="_blank" rel="noopener" class="btn-secondary">
                 ↗ Abrir PDF em Tela Cheia
@@ -1490,15 +1525,15 @@
         <!-- Dissertação -->
         <article class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#1B4332]">Documento Principal • 194 f.</span>
-            <h3 class="mt-2.5 text-base font-bold text-slate-900">Dissertação de Mestrado (PDF Final v13)</h3>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#1B4332]">Documento Principal • 188 f.</span>
+            <h3 class="mt-2.5 text-base font-bold text-slate-900">Dissertação de Mestrado (PDF Final v24)</h3>
             <p class="mt-2 text-xs text-slate-600 leading-relaxed">
-              Texto integral ABNT (28 figuras, 4 quadros, 22 tabelas + A.1, 14 fórmulas e 180 referências): dinâmica 1957–2023, parcelas exploratórias (n = 2), CONAMA 261 e 417, Carbono Azul (Tier 2–3) e Plano de Manejo.
+              Texto integral ABNT (28 figuras, 4 quadros, 22 tabelas + A.1, 14 fórmulas e 185 referências): dinâmica 1957–2023, parcelas exploratórias (n = 2), CONAMA 261 e 417, Carbono Azul (Tier 2–3) e Plano de Manejo.
             </p>
           </div>
           <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
             <button type="button" onclick="openDissertacaoModal()" class="btn-primary text-xs">👁️ Ler no Portal</button>
-            <a href="docs/Dissertacao_Mestrado_PNML_II_1957_2023_v13_final.pdf" download class="btn-secondary text-xs">⬇ PDF (6,91 MB)</a>
+            <a href="docs/Dissertacao_Mestrado_PNML_II_1957_2023_v24_IFC_FINAL.pdf" download class="btn-secondary text-xs">⬇ PDF (6,90 MB)</a>
           </div>
         </article>
 
@@ -1532,7 +1567,7 @@
             </p>
             <div class="mt-2.5 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-700">
               Padrão: CONAMA nº 417/2009 + IFFSC<br />
-              Holdout 70/30: OA = 92,83% (consistência algorítmica)
+              LOPO-CV: 96,67% (29/30) • Holdout 70/30: OA = 92,83%
             </div>
           </div>
           <div class="mt-4 pt-3 border-t border-slate-100">
@@ -1585,7 +1620,7 @@
         </div>
 
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-          <pre id="citation-box" data-i18n-skip class="text-xs font-mono text-slate-800 whitespace-pre-wrap break-words leading-relaxed m-0">HOLOWKA, M. A. Análise espaço-temporal da dinâmica da paisagem e modelagem tridimensional por RPAS-LiDAR no Parque Natural Municipal do Linguado II (1957–2023): subsídios ao Plano de Manejo e valoração do Carbono Azul. 2026. 194 f. Dissertação (Mestrado Profissional em Ciências Ambientais) – Instituto Federal Catarinense, Campus Araquari, Araquari, 2026. Observatório Digital disponível em: https://pnml2.github.io/.</pre>
+          <pre id="citation-box" data-i18n-skip class="text-xs font-mono text-slate-800 whitespace-pre-wrap break-words leading-relaxed m-0">HOLOWKA, M. A. Análise espaço-temporal da dinâmica da paisagem e modelagem tridimensional por RPAS-LiDAR no Parque Natural Municipal do Linguado II (1957–2023): subsídios ao Plano de Manejo e valoração do Carbono Azul. 2026. 188 f. Dissertação (Mestrado Profissional em Ciências Ambientais) – Instituto Federal Catarinense, Campus Araquari, Araquari, 2026. Observatório Digital disponível em: https://pnml2.github.io/.</pre>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
             <span class="copy-wrap">
@@ -1609,22 +1644,22 @@
   </main>
 
   <!-- ====================================================================== -->
-  <!-- MODAL NATIVO <dialog> PARA LEITURA DA DISSERTAÇÃO (v13 Final)          -->
+  <!-- MODAL NATIVO <dialog> PARA LEITURA DA DISSERTAÇÃO (v24 Final)          -->
   <!-- ====================================================================== -->
   <dialog id="dissertacao-dialog" closedby="any" class="pdf-dialog" aria-labelledby="dialog-diss-title">
     <div class="flex flex-col h-full">
       <div class="flex items-center justify-between px-4 py-3 bg-[#1B4332] text-white">
         <div>
           <h2 id="dialog-diss-title" class="text-sm sm:text-base font-bold">Dissertação de Mestrado — PNML II (1957–2023)</h2>
-          <p class="text-[11px] text-slate-200">Versão Final v13 (194 f.) • PPGTA / IFC – Campus Araquari</p>
+          <p class="text-[11px] text-slate-200">Versão Final v24 (188 f.) • PPGTA / IFC – Campus Araquari</p>
         </div>
         <div class="flex items-center gap-2">
-          <a href="docs/Dissertacao_Mestrado_PNML_II_1957_2023_v13_final.pdf" download class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#E9D8A6] text-[#1B4332]">⬇ Baixar</a>
+          <a href="docs/Dissertacao_Mestrado_PNML_II_1957_2023_v24_IFC_FINAL.pdf" download class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#E9D8A6] text-[#1B4332]">⬇ Baixar</a>
           <button type="button" onclick="closeDissertacaoModal()" autofocus class="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white cursor-pointer">✕ Fechar</button>
         </div>
       </div>
-      <iframe id="dissertacao-modal-frame" data-src="docs/Dissertacao_Mestrado_PNML_II_1957_2023_v13_final.pdf#view=FitH"
-        title="Leitor PDF da Dissertação de Mestrado do PNML II (Versão 13 Final)" class="flex-1 w-full border-0 bg-slate-100"></iframe>
+      <iframe id="dissertacao-modal-frame" data-src="docs/Dissertacao_Mestrado_PNML_II_1957_2023_v24_IFC_FINAL.pdf#view=FitH"
+        title="Leitor PDF da Dissertação de Mestrado do PNML II (Versão 24 Final)" class="flex-1 w-full border-0 bg-slate-100"></iframe>
     </div>
   </dialog>
 
