@@ -236,6 +236,25 @@ h1, h2, h3, .font-serif-title {
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  padding-right: 1.5rem;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
+
+@media (min-width: 1024px) {
+  .tab-scroll {
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* Margem de rolagem para âncoras internas não ficarem atrás da barra sticky */
+section[id],
+div[id^="sec-"],
+#galeria-videos,
+#tabelas-cientificas-box {
+  scroll-margin-top: 96px;
 }
 
 .tab-scroll::-webkit-scrollbar {
