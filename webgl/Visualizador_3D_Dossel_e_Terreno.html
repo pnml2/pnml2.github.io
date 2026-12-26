@@ -446,7 +446,7 @@
     }
     #mobile-toast {
       position: fixed;
-      top: 60px;
+      top: 120px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(15, 23, 42, 0.95);
@@ -469,11 +469,49 @@
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.6) !important;
     }
 
+    /* Acordeões do Painel de Controles 3D */
+    details.panel-acc {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+    details.panel-acc:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    details.panel-acc > summary.section-title {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      margin-bottom: 0;
+      padding: 4px 2px;
+      transition: color 0.15s ease;
+    }
+    details.panel-acc > summary.section-title::-webkit-details-marker {
+      display: none;
+    }
+    details.panel-acc > summary.section-title::after {
+      content: '▸';
+      font-size: 9pt;
+      color: #38bdf8;
+      transition: transform 0.2s ease;
+    }
+    details.panel-acc[open] > summary.section-title {
+      margin-bottom: 7px;
+      color: #e0f2fe;
+    }
+    details.panel-acc[open] > summary.section-title::after {
+      transform: rotate(90deg);
+    }
+
     @media (max-width: 768px) {
       #mobile-sectors-bar {
         display: flex !important;
         position: fixed;
-        top: 48px;
+        top: 84px;
         left: 8px;
         right: 8px;
         gap: 6px;
@@ -552,13 +590,13 @@
     }
 
     @media (max-width: 768px) {
-      /* Botão Flutuante Central no Rodapé */
+      /* Botão Flutuante Esquerdo no Rodapé (sem colidir com Tela Limpa) */
       #mobile-toggle-btn {
         display: flex !important;
         position: fixed;
-        bottom: 18px;
-        left: 50%;
-        transform: translateX(-50%);
+        bottom: 12px;
+        left: 10px;
+        transform: none;
         z-index: 1001;
         background: rgba(15, 23, 42, 0.92);
         color: #38bdf8;
@@ -862,9 +900,11 @@
       }
       #hud-restore-dock {
         bottom: 12px;
-        left: 12px;
+        left: auto;
+        right: 10px;
         transform: none;
-        justify-content: flex-start;
+        justify-content: flex-end;
+        max-width: calc(100vw - 175px);
       }
       .hud-dock-btn {
         padding: 4px 9px;
@@ -1109,8 +1149,8 @@
       <button class="controls-hide-pill" onclick="toggleHudPanel('controls')" title="Esconder painel de camadas" aria-label="Esconder painel de camadas">✕ Esconder</button>
     </div>
     <!-- 1. Texturas e Camadas de Superfície -->
-    <div class="panel-section">
-      <div class="section-title">Textura / Camada Temática</div>
+    <details class="panel-section panel-acc" open>
+      <summary class="section-title">Textura / Camada Temática</summary>
       <div class="btn-group">
         <button class="ctrl-btn active" id="btn-tex-ortho" onclick="setTextureMode('ortho')">🛰️ Ortofoto 2023</button>
         <button class="ctrl-btn" id="btn-tex-classes" onclick="setTextureMode('classes')">🗺️ 4 Classes 2023</button>
@@ -1131,11 +1171,11 @@
                 <button class="ctrl-btn" id="btn-tex-pedologia" onclick="setTextureMode('pedologia')">🌱 Pedologia (DSA)</button>
         <button class="ctrl-btn" style="background: rgba(14, 165, 233, 0.22); border: 1px solid #38bdf8; color: #38bdf8; font-weight: 700; grid-column: span 2; margin-top: 4px;" onclick="openPhysicalParamsTable()">📊 Tabela Meio Físico (DSA / PMMA — Barra do Sul)</button>
       </div>
-    </div>
+    </details>
 
     <!-- 2. Superfície 3D -->
-    <div class="panel-section">
-      <div class="section-title">Modo de Superfície 3D</div>
+    <details class="panel-section panel-acc" open>
+      <summary class="section-title">Modo de Superfície 3D</summary>
       <div class="btn-group-3">
         <button class="ctrl-btn active" id="btn-mode-canopy" onclick="setLayerMode('canopy')">Dossel</button>
         <button class="ctrl-btn" id="btn-mode-terrain" onclick="setLayerMode('terrain')">Solo</button>
@@ -1146,11 +1186,11 @@
         <input type="checkbox" id="chk-outline" checked onchange="toggleOutline(this.checked)">
       </div>
       <button class="ctrl-btn" id="btn-open-lidar-lab" onclick="openLidarCloudModal()" style="width:100%; margin-top:7px; background:linear-gradient(135deg, rgba(14,165,233,0.28), rgba(16,185,129,0.28)); border:1px solid #38bdf8; color:#e0f2fe; font-weight:700; padding:7px 6px;">☁️ Nuvens LiDAR 3D (.las Interativo)</button>
-    </div>
+    </details>
 
     <!-- 3. Camadas Vetoriais Sobrepostas -->
-    <div class="panel-section">
-      <div class="section-title">Camadas Vetoriais 3D</div>
+    <details class="panel-section panel-acc">
+      <summary class="section-title">Camadas Vetoriais 3D</summary>
       <div class="toggle-row">
         <span>📍 Delimitação PNML II (Dec. 2.015/2024 — 176,27 ha)</span>
         <input type="checkbox" id="chk-boundary" checked onchange="toggleBoundary(this.checked)">
@@ -1186,12 +1226,12 @@
         <input type="checkbox" id="chk-fotolivro" checked onchange="toggleFotolivro(this.checked)">
       </div>
 
-    </div>
+    </details>
 
     
     <!-- 3.1 Vistas Rápidas de Drone -->
-    <div class="panel-section">
-      <div class="section-title">🚁 Registros Aéreos RPAS (DJI)</div>
+    <details class="panel-section panel-acc">
+      <summary class="section-title">🚁 Registros Aéreos RPAS (DJI)</summary>
       <div class="btn-grid" style="grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 5px;">
         <button class="ctrl-btn" id="btn-drone-pedreira" onclick="flyToDronePoint('Drone-PedreiraPinus0471')" style="border-left: 3px solid #ef4444; font-size: 6.8pt; padding: 6px 4px;">⛏️ Pedreira / Pinus (0471)</button>
         <button class="ctrl-btn" id="btn-drone-antenor" onclick="flyToDronePoint('Drone-VilaAntenor0124')" style="border-left: 3px solid #a855f7; font-size: 6.8pt; padding: 6px 4px;">🏡 Vila Antenor (0124)</button>
@@ -1201,19 +1241,19 @@
         <button class="ctrl-btn" id="btn-drone-sudeste" onclick="flyToDronePoint('Drone-SudestePanorama2026')" style="border-left: 3px solid #a855f7; font-size: 6.8pt; padding: 6px 4px;">🌅 Panorama (381)</button>
         <button class="ctrl-btn" id="btn-drone-canal" onclick="flyToDronePoint('Drone-Canal')" style="border-left: 3px solid #a855f7; font-size: 6.8pt; padding: 6px 4px;">🌉 Canal Linguado</button>
       </div>
-    </div>
+    </details>
 <!-- 4. Ajustes de Escala Vertical -->
-    <div class="panel-section">
-      <div class="section-title">Exagero Vertical</div>
+    <details class="panel-section panel-acc">
+      <summary class="section-title">Exagero Vertical</summary>
       <div class="slider-box">
         <div class="slider-label"><span>Fator Z:</span><span id="z-scale-val">2.5×</span></div>
         <input class="slider-input" type="range" id="z-scale-slider" min="1.0" max="6.0" step="0.25" value="2.5" oninput="updateZScale(parseFloat(this.value))">
       </div>
-    </div>
+    </details>
 
     <!-- 5. Atalhos de Navegação -->
-    <div class="panel-section">
-      <div class="section-title">Vistas Pré-Definidas</div>
+    <details class="panel-section panel-acc">
+      <summary class="section-title">Vistas Pré-Definidas</summary>
       <div class="btn-group">
         <button class="ctrl-btn" onclick="flyToPreset('panoramic')">Visão Panorâmica</button>
         <button class="ctrl-btn" onclick="flyToPreset('morro')">Morro do Linguado</button>
@@ -1222,7 +1262,7 @@
         <button class="ctrl-btn" style="border-color: #eab308; color: #fde047; font-weight: 600;" onclick="flyToPreset('sambaqui')">🏛️ Sambaqui</button>
         <button class="ctrl-btn" style="border-color: #f97316; color: #fdba74; font-weight: 600;" onclick="flyToPreset('residences')">🏠 Vila Antenor</button>
       </div>
-    </div>
+    </details>
   </div>
 
   <!-- Legenda Dinâmica -->
@@ -1232,7 +1272,7 @@
       <button class="panel-hide-btn legend-hide-btn" onclick="toggleHudPanel('legend')" title="Esconder legenda" aria-label="Esconder legenda">✕</button>
     </div>
     <div id="leg-content">
-      <div style="font-size: 7.5pt; color: #cbd5e1;">Mosaico fotogramétrico RGB com resolução de 1 metro. Destaque das copas florestais e franjas de maré.</div>
+      <div style="font-size: 7.5pt; color: #cbd5e1;">Mosaico fotogramétrico RGB com resolução consolidada de 0,10 m (10 cm). Destaque das copas florestais e franjas de maré.</div>
     </div>
   </div>
 
@@ -4156,7 +4196,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.generateMipmaps = true;
-      tex.needsUpdate = true;
+      tex.needsUpdate = true; if (window.requestRender) window.requestRender(4);
       return tex;
     }
     [
@@ -5869,19 +5909,71 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         const ease = 0.5 - Math.cos(progress * Math.PI) / 2;
         camera.position.lerpVectors(startPos, endPos, ease);
         controls.target.lerpVectors(startTarget, endTarget, ease);
+        requestRender(3);
         if (progress < 1) requestAnimationFrame(anim);
       }
       anim();
     }
 
+    // === RENDERIZAÇÃO SOB DEMANDA (ON-DEMAND THREE.JS — ZERO AQUECIMENTO EM REPOUSO) ===
+    let _rafId = null;
+    let _pendingFrames = 0;
+    const _compassDialEl = document.getElementById('compass-dial');
+
+    function _renderOnDemand() {
+      _rafId = null;
+      if (document.hidden) return;
+      const dampingActive = controls.update();
+      if (_compassDialEl && controls) {
+        _compassDialEl.style.transform = `rotate(${controls.getAzimuthalAngle()}rad)`;
+      }
+      if (anim360Rings && anim360Rings.length > 0 && fotolivroGroup && fotolivroGroup.visible) {
+        anim360Rings.forEach(r => { r.rotation.z += 0.015; });
+      }
+      renderer.render(scene, camera);
+      if (_pendingFrames > 0) _pendingFrames--;
+      if (dampingActive || _pendingFrames > 0) {
+        _rafId = requestAnimationFrame(_renderOnDemand);
+      }
+    }
+
+    function requestRender(frames = 2) {
+      if (frames > _pendingFrames) _pendingFrames = frames;
+      if (!_rafId) {
+        _rafId = requestAnimationFrame(_renderOnDemand);
+      }
+    }
+    window.requestRender = requestRender;
+
+    controls.addEventListener('change', () => requestRender(2));
+    controls.addEventListener('start', () => requestRender(4));
+    controls.addEventListener('end', () => requestRender(24));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) requestRender(2);
+    });
+
+    // Trigger render on any UI click/input inside controls-panel or quick nav
+    ['controls-panel', 'mobile-sectors-bar', 'mobile-quick-nav', 'compass-container', 'hud-restore-dock'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', () => requestRender(6));
+        el.addEventListener('input', () => requestRender(6));
+        el.addEventListener('change', () => requestRender(6));
+      }
+    });
+
     // Iniciar
     updateMeshElevationsAndColors();
     setTextureMode('ortho');
+    requestRender(8);
+    setTimeout(() => requestRender(4), 600);
+    setTimeout(() => requestRender(4), 1800);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      requestRender(3);
     });
 
     
@@ -5904,24 +5996,15 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     }
 
     function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      const compassDial = document.getElementById('compass-dial');
-      if (compassDial && controls) {
-        compassDial.style.transform = `rotate(${controls.getAzimuthalAngle()}rad)`;
-      }
-      if (anim360Rings && anim360Rings.length > 0) {
-        anim360Rings.forEach(r => { r.rotation.z += 0.02; });
-      }
-
-      renderer.render(scene, camera);
+      requestRender(2);
     }
 
     function toggleFotolivro(visible) {
       if (fotolivroGroup) fotolivroGroup.visible = visible;
+      requestRender(4);
     }
 
-    animate();
+    requestRender(4);
   
     // Suporte a Hover com Tooltip de Parâmetros Físicos
     const hoverTooltip = document.getElementById('hover-tooltip');
