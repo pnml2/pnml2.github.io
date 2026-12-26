@@ -5916,18 +5916,23 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     }
 
     // === RENDERIZAÇÃO SOB DEMANDA (ON-DEMAND THREE.JS — ZERO AQUECIMENTO EM REPOUSO) ===
-    let _rafId = null;
-    let _pendingFrames = 0;
-    const _compassDialEl = document.getElementById('compass-dial');
+    var _rafId = null;
+    var _pendingFrames = 0;
+    var _compassDialEl = document.getElementById('compass-dial');
 
     function _renderOnDemand() {
       _rafId = null;
       if (document.hidden) return;
-      const dampingActive = controls.update();
+      if (typeof renderer === 'undefined' || typeof scene === 'undefined' || typeof camera === 'undefined' || typeof controls === 'undefined') {
+        return;
+      }
+      var dampingActive = false;
+      try { dampingActive = !!controls.update(); } catch (e) {}
+      if (!_compassDialEl) _compassDialEl = document.getElementById('compass-dial');
       if (_compassDialEl && controls) {
         _compassDialEl.style.transform = `rotate(${controls.getAzimuthalAngle()}rad)`;
       }
-      if (anim360Rings && anim360Rings.length > 0 && fotolivroGroup && fotolivroGroup.visible) {
+      if (typeof anim360Rings !== 'undefined' && anim360Rings && anim360Rings.length > 0 && typeof fotolivroGroup !== 'undefined' && fotolivroGroup && fotolivroGroup.visible) {
         anim360Rings.forEach(r => { r.rotation.z += 0.015; });
       }
       renderer.render(scene, camera);
@@ -5937,13 +5942,18 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
     }
 
-    function requestRender(frames = 2) {
-      if (frames > _pendingFrames) _pendingFrames = frames;
+    function requestRender(frames) {
+      var n = (typeof frames === 'number' && frames > 0) ? frames : 2;
+      if (!_pendingFrames || n > _pendingFrames) _pendingFrames = n;
       if (!_rafId) {
         _rafId = requestAnimationFrame(_renderOnDemand);
       }
     }
     window.requestRender = requestRender;
+    if (typeof THREE !== 'undefined' && THREE.DefaultLoadingManager) {
+      THREE.DefaultLoadingManager.onProgress = function() { requestRender(3); };
+      THREE.DefaultLoadingManager.onLoad = function() { requestRender(6); };
+    }
 
     controls.addEventListener('change', () => requestRender(2));
     controls.addEventListener('start', () => requestRender(4));
