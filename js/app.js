@@ -1,6 +1,6 @@
 /* ============================================================================
-   Portal Digital Integrado — PNML II (JavaScript Modular • v13 Final)
-   6 Abas WAI-ARIA, Comparador 1957↔2023, 4 Gráficos Chart.js (v13), WebGL sob
+   Portal Digital Integrado — PNML II (JavaScript Modular • v24 Final)
+   6 Abas WAI-ARIA, Comparador 1957↔2023, 4 Gráficos Chart.js (v24), WebGL sob
    demanda, Pannellum 360°, Glossário Acessível & 25 Quadros/Tabelas CSV
    ============================================================================ */
 
@@ -332,7 +332,7 @@ function copyPortalLink(btn) {
 }
 
 // ============================================================================
-// 2. GRÁFICOS INTERATIVOS (4 GRÁFICOS CHART.JS AUDITADOS v13) — ABA 1
+// 2. GRÁFICOS INTERATIVOS (4 GRÁFICOS CHART.JS AUDITADOS v24) — ABA 1
 // ============================================================================
 function brFmt(num, dec = 2) {
   const loc = (window.PNML_I18N && window.PNML_I18N.locale) ? window.PNML_I18N.locale : 'pt-BR';
@@ -692,6 +692,7 @@ function renderAll27Grid(filterCat) {
 // 5. ÁLBUM PÚBLICO DE FOTOS & DRONE + LIGHTBOX <dialog> — ABA 4
 // ============================================================================
 const ALBUM_BADGES = {
+  campo: { label: '🧭 Equipe em Campo', cls: 'bg-[#005F73] text-white' },
   drone: { label: 'Drone / Aérea', cls: 'bg-emerald-900/85 text-[#E9D8A6]' },
   fauna: { label: 'Fauna Ameaçada', cls: 'bg-amber-900/90 text-amber-100' },
   ecossistemas: { label: 'Ecossistema & Campo', cls: 'bg-[#005F73]/90 text-white' },
@@ -960,7 +961,7 @@ function renderDissertacaoTables() {
       </summary>
       <div class="p-3 sm:p-4 border-t border-slate-200 bg-white">
         <div class="flex items-center justify-between gap-2 mb-2.5">
-          <span class="text-[11px] text-slate-500">Dados auditados — Dissertação v13 Final</span>
+          <span class="text-[11px] text-slate-500">Dados auditados — Dissertação v24 Final</span>
           <button type="button" onclick="exportTableCsv('${escapeHtml(t.id)}')"
             class="text-[11px] font-semibold px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[#1B4332] hover:bg-emerald-100 cursor-pointer">
             ⬇ Exportar CSV (${escapeHtml(t.code)})
@@ -1025,7 +1026,7 @@ function openDissertacaoModal() {
   if (typeof dlg.showModal === 'function') {
     dlg.showModal();
   } else {
-    window.open('docs/Dissertacao_Mestrado_PNML_II_1957_2023_v13_final.pdf', '_blank', 'noopener');
+    window.open('docs/Dissertacao_Mestrado_PNML_II_1957_2023_v24_IFC_FINAL.pdf', '_blank', 'noopener');
   }
 }
 
@@ -1181,7 +1182,7 @@ function setFloraThreatFilter(threat) {
 }
 
 const CITATIONS = {
-  abnt: 'HOLOWKA, M. A. Análise espaço-temporal da dinâmica da paisagem e modelagem tridimensional por RPAS-LiDAR no Parque Natural Municipal do Linguado II (1957–2023): subsídios ao Plano de Manejo e valoração do Carbono Azul. 2026. 194 f. Dissertação (Mestrado Profissional em Ciências Ambientais) – Instituto Federal Catarinense, Campus Araquari, Araquari, 2026. Observatório Digital disponível em: https://pnml2.github.io/.',
+  abnt: 'HOLOWKA, M. A. Análise espaço-temporal da dinâmica da paisagem e modelagem tridimensional por RPAS-LiDAR no Parque Natural Municipal do Linguado II (1957–2023): subsídios ao Plano de Manejo e valoração do Carbono Azul. 2026. 188 f. Dissertação (Mestrado Profissional em Ciências Ambientais) – Instituto Federal Catarinense, Campus Araquari, Araquari, 2026. Observatório Digital disponível em: https://pnml2.github.io/.',
   apa: 'Holowka, M. A. (2026). Análise espaço-temporal da dinâmica da paisagem e modelagem tridimensional por RPAS-LiDAR no Parque Natural Municipal do Linguado II (1957–2023): subsídios ao Plano de Manejo e valoração do Carbono Azul [Master\'s thesis, Instituto Federal Catarinense – Campus Araquari]. PNML II Digital Observatory. https://pnml2.github.io/',
   bibtex: `@mastersthesis{holowka2026pnml2,
   author  = {Holowka, Matheus Andrade},
@@ -1282,8 +1283,8 @@ const STATIC_SEARCH_ITEMS = [
   { title: 'Modelo 3D Interativo RPAS-LiDAR 4K & Vídeos', cat: 'Modelo 3D', kw: 'modelo 3d webgl lidar nuvem pontos mdt mds video sobrevoo', tab: 'modelo-3d' },
   { title: 'Tour Virtual 360° (27 Pontos Geotagados)', cat: 'Tour 360°', kw: 'tour 360 panoramica pannellum manguezal restinga canal orla', tab: 'tour-360' },
   { title: 'Galeria de Fotos Aéreas, Drone & Fauna Ameaçada (24 fotos)', cat: 'Galeria', kw: 'fotos drone guara guaiamum fauna album little planet', tab: 'album-fotos' },
-  { title: 'Dissertação de Mestrado PDF (v13 Final • 194 f.)', cat: 'Downloads', kw: 'dissertacao pdf download tese mestrado v13 abnt', tab: 'fotolivro-acervo' },
-  { title: 'Fotolivro Digital Gratuito (32 páginas)', cat: 'Downloads', kw: 'fotolivro livro pdf historia 32 paginas', tab: 'fotolivro-acervo' },
+  { title: 'Dissertação de Mestrado PDF (v24 Final • 188 f.)', cat: 'Downloads', kw: 'dissertacao pdf download tese mestrado v24 abnt', tab: 'fotolivro-acervo' },
+  { title: 'Fotolivro Digital Gratuito (40 páginas)', cat: 'Downloads', kw: 'fotolivro livro pdf historia 40 paginas', tab: 'fotolivro-acervo' },
   { title: 'GeoPackages SIG (.gpkg) — 6 Zonas SNUC & CONAMA 417', cat: 'Dados Abertos', kw: 'geopackage gpkg qgis sig vetorial conama 417 zonas', tab: 'fotolivro-acervo' },
   { title: 'Como Citar (ABNT, APA, BibTeX) & Licença CC BY 4.0', cat: 'Referência', kw: 'como citar referencia abnt apa bibtex licenca cc by 4.0', tab: 'fotolivro-acervo', anchor: 'sec-como-citar' },
 ];
