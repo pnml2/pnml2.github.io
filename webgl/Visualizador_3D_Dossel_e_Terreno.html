@@ -4110,25 +4110,29 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 10, 25000);
     camera.position.set(0, 1100, 1800);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    // Calibração Profissional Touch & Desktop (Alta Fluidez 60 FPS)
+    const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 768);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !isTouchMobile,
+      alpha: false,
+      powerPreference: 'high-performance'
+    });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchMobile ? 1.25 : 1.5));
+    renderer.shadowMap.enabled = false;
     container.appendChild(renderer.domElement);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     
-    // Calibração Profissional Touch (Navegação Suave e Sem Erros de Zoom)
-    const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 768);
-    
     // Inicia por padrão no modo 'rotate' (Girar 3D) tanto no desktop quanto no celular
     controls.touchMode = 'rotate';
-    controls.rotateSpeed = isTouchMobile ? 0.22 : 0.65;
-    controls.zoomSpeed = isTouchMobile ? 0.50 : 0.85;
-    controls.panSpeed = isTouchMobile ? 0.85 : 0.80;
+    controls.rotateSpeed = isTouchMobile ? 0.26 : 0.72;
+    controls.zoomSpeed = isTouchMobile ? 0.55 : 0.90;
+    controls.panSpeed = isTouchMobile ? 0.85 : 0.85;
     controls.enablePan = true;
-    controls.dampingFactor = isTouchMobile ? 0.18 : 0.05;
+    controls.dampingFactor = isTouchMobile ? 0.16 : 0.11;
 
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controls.minDistance = 50;
@@ -4141,7 +4145,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
     const sunLight = new THREE.DirectionalLight(0xfffbee, 0.85);
     sunLight.position.set(-1000, 1600, -1200);
-    sunLight.castShadow = true;
+    sunLight.castShadow = false;
     scene.add(sunLight);
 
     const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
@@ -4187,9 +4191,9 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     const matGeomorfologia = new THREE.MeshLambertMaterial({ map: geomorfologiaTexture, wireframe: false, vertexColors: THREE.VertexColors });
     const matPedologia = new THREE.MeshLambertMaterial({ map: pedologiaTexture, wireframe: false, vertexColors: THREE.VertexColors });
 
-    // Otimização de Filtragem Anisotrópica Máxima e Upgrade 4K Ortomosaico 2023
+    // Otimização de Filtragem Anisotrópica Equilibrada (Nitidez + Alta Taxa de Quadros)
     const maxAniso = (renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
-      ? Math.min(16, renderer.capabilities.getMaxAnisotropy() || 4) : 4;
+      ? Math.min(isTouchMobile ? 2 : 4, renderer.capabilities.getMaxAnisotropy() || 2) : 2;
     function configureTextureQuality(tex) {
       if (!tex) return tex;
       tex.anisotropy = maxAniso;
@@ -4208,6 +4212,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
     // Carrega textura Ultra-HD 4K externa quando servida via Portal/HTTP mantendo fallback offline
     (function loadUltraHDOrtho() {
+      if (isTouchMobile) return; // Preserva VRAM em dispositivos móveis usando a textura embutida otimizada
       const hdPath = (window.location.pathname && window.location.pathname.indexOf('/360/') !== -1)
         ? '../webgl/textures/ortho2023_hd.jpg'
         : 'textures/ortho2023_hd.jpg';
@@ -4215,6 +4220,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         configureTextureQuality(hdTex);
         matOrtho.map = hdTex;
         matOrtho.needsUpdate = true;
+        if (window.requestRender) window.requestRender(4);
       }, undefined, function() { /* fallback silencioso para base64 embutido offline */ });
     })();
 
@@ -4318,15 +4324,16 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       updateBoundaryLineElevations();
       updateBR280Elevations();
       updateTransectElevations();
+      if (window.requestRender) window.requestRender(4);
     }
 
     const meshMDT = new THREE.Mesh(geomMDT, matOrtho);
-    meshMDT.receiveShadow = true;
+    meshMDT.receiveShadow = false;
     scene.add(meshMDT);
 
     const meshMDS = new THREE.Mesh(geomMDS, matOrtho);
-    meshMDS.castShadow = true;
-    meshMDS.receiveShadow = true;
+    meshMDS.castShadow = false;
+    meshMDS.receiveShadow = false;
     scene.add(meshMDS);
 
     // Contorno externo (Silhueta Inverted-Hull estilo Qgis2threejs OutlineEffect, ativado por padrão)
@@ -4464,6 +4471,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     function toggleBR280(val) {
       showBR280 = val;
       br280Group.visible = val;
+      if (window.requestRender) window.requestRender(4);
     }
 
     function resetNorth() {
@@ -5009,14 +5017,30 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       scene.add(residencesGroup);
     })();
 
-    // Raycasting para cliques
+    // Raycasting para cliques (protegido contra disparo acidental após arraste de rotação/pan)
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
+    var _pointerDownXY = { x: 0, y: 0 };
+    var _wasDragged = false;
+
+    renderer.domElement.addEventListener('pointerdown', function(e) {
+      _pointerDownXY.x = e.clientX;
+      _pointerDownXY.y = e.clientY;
+      _wasDragged = false;
+    }, { passive: true });
+    window.addEventListener('pointermove', function(e) {
+      if (e.buttons !== 0) {
+        var dx = e.clientX - _pointerDownXY.x;
+        var dy = e.clientY - _pointerDownXY.y;
+        if (dx * dx + dy * dy > 36) _wasDragged = true;
+      }
+    }, { passive: true });
 
     window.addEventListener('click', onPointerClick);
 
     function onPointerClick(e) {
-      if (e.target.closest('#controls-panel') || e.target.closest('#plot-modal') || e.target.closest('#top-bar')) return;
+      if (_wasDragged) { _wasDragged = false; return; }
+      if (e.target.closest('#controls-panel') || e.target.closest('#plot-modal') || e.target.closest('#top-bar') || e.target.closest('#phys-modal')) return;
       mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(mouse, camera);
@@ -5172,32 +5196,37 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     function toggleBoundary(val) {
       showBoundary = val;
       boundaryGroup.visible = val;
+      if (window.requestRender) window.requestRender(4);
     }
 
-    
     function toggleTransect(val) {
       showTransect = val;
       transectGroup.visible = val;
+      if (window.requestRender) window.requestRender(4);
     }
 
     function toggleMacroPlots(val) {
       showMacro = val;
       macroGroup.visible = val;
+      if (window.requestRender) window.requestRender(4);
     }
 
     function toggleSubPlots(val) {
       showSub = val;
       subGroup.visible = val;
+      if (window.requestRender) window.requestRender(4);
     }
 
     function toggleSambaqui(val) {
       showSambaqui = val;
       if (typeof sambaquiGroup !== 'undefined') sambaquiGroup.visible = val;
+      if (window.requestRender) window.requestRender(4);
     }
 
     function toggleResidences(val) {
       showResidences = val;
       if (typeof residencesGroup !== 'undefined') residencesGroup.visible = val;
+      if (window.requestRender) window.requestRender(4);
     }
 
 
@@ -5285,7 +5314,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         legTitle.innerText = "🛰️ Ortofoto 2023 (True Color)";
         legContent.innerHTML = `
           <div style="font-size: 7.5pt; color: #cbd5e1; line-height: 1.4;">
-            Mosaico fotogramétrico RGB com resolução espacial de 1 metro. Destaque do limite oficial e dossel florestal contemporâneo.
+            Mosaico fotogramétrico RGB com resolução consolidada de 0,10 m (10 cm). Destaque do limite oficial e dossel florestal contemporâneo.
           </div>
           <div style="font-size: 7pt; color: #94a3b8; margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 4px;">
             <strong>Referência:</strong> Levantamento RPAS-LiDAR e Ortofoto (2023): Univali / GPB / MPF / Terra Brasil.
@@ -5864,6 +5893,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       if (dist >= controls.minDistance && dist <= controls.maxDistance) {
         camera.position.copy(newPos);
         controls.update();
+        if (window.requestRender) window.requestRender(6);
       }
     }
 
@@ -5915,10 +5945,13 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       anim();
     }
 
-    // === RENDERIZAÇÃO SOB DEMANDA (ON-DEMAND THREE.JS — ZERO AQUECIMENTO EM REPOUSO) ===
+    // === RENDERIZAÇÃO SOB DEMANDA FLUIDA (60 FPS CONTÍNUOS NA INTERAÇÃO • 0% GPU EM REPOUSO) ===
     var _rafId = null;
     var _pendingFrames = 0;
+    var _isInteracting = false;
+    var _lastAzimuth = NaN;
     var _compassDialEl = document.getElementById('compass-dial');
+    const hoverTooltip = document.getElementById('hover-tooltip');
 
     function _renderOnDemand() {
       _rafId = null;
@@ -5928,22 +5961,30 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
       var dampingActive = false;
       try { dampingActive = !!controls.update(); } catch (e) {}
+
       if (!_compassDialEl) _compassDialEl = document.getElementById('compass-dial');
       if (_compassDialEl && controls) {
-        _compassDialEl.style.transform = `rotate(${controls.getAzimuthalAngle()}rad)`;
+        var az = controls.getAzimuthalAngle();
+        if (isNaN(_lastAzimuth) || Math.abs(az - _lastAzimuth) > 0.001) {
+          _lastAzimuth = az;
+          _compassDialEl.style.transform = 'rotate(' + az.toFixed(4) + 'rad)';
+        }
       }
-      if (typeof anim360Rings !== 'undefined' && anim360Rings && anim360Rings.length > 0 && typeof fotolivroGroup !== 'undefined' && fotolivroGroup && fotolivroGroup.visible) {
-        anim360Rings.forEach(r => { r.rotation.z += 0.015; });
+
+      // Esconde silhueta extra de 157 mil triângulos apenas durante arraste rápido, restaurando ao estabilizar
+      if (typeof meshMDSOutline !== 'undefined' && meshMDS) {
+        meshMDSOutline.visible = outlineEnabled && meshMDS.visible && !_isInteracting;
       }
+
       renderer.render(scene, camera);
       if (_pendingFrames > 0) _pendingFrames--;
-      if (dampingActive || _pendingFrames > 0) {
+      if (_isInteracting || dampingActive || _pendingFrames > 0) {
         _rafId = requestAnimationFrame(_renderOnDemand);
       }
     }
 
     function requestRender(frames) {
-      var n = (typeof frames === 'number' && frames > 0) ? frames : 2;
+      var n = (typeof frames === 'number' && frames > 0) ? frames : 4;
       if (!_pendingFrames || n > _pendingFrames) _pendingFrames = n;
       if (!_rafId) {
         _rafId = requestAnimationFrame(_renderOnDemand);
@@ -5951,31 +5992,56 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     }
     window.requestRender = requestRender;
     if (typeof THREE !== 'undefined' && THREE.DefaultLoadingManager) {
-      THREE.DefaultLoadingManager.onProgress = function() { requestRender(3); };
-      THREE.DefaultLoadingManager.onLoad = function() { requestRender(6); };
+      THREE.DefaultLoadingManager.onProgress = function() { requestRender(4); };
+      THREE.DefaultLoadingManager.onLoad = function() { requestRender(8); };
     }
 
-    controls.addEventListener('change', () => requestRender(2));
-    controls.addEventListener('start', () => requestRender(4));
-    controls.addEventListener('end', () => requestRender(24));
+    function _beginInteraction() {
+      _isInteracting = true;
+      if (hoverTooltip) hoverTooltip.style.display = 'none';
+      requestRender(12);
+    }
+    function _endInteraction() {
+      _isInteracting = false;
+      requestRender(55); // Permite decaimento completo e suave da inércia (damping) + restauração da silhueta
+    }
+
+    controls.addEventListener('start', _beginInteraction);
+    controls.addEventListener('change', () => requestRender(4));
+    controls.addEventListener('end', _endInteraction);
+
+    renderer.domElement.addEventListener('pointerdown', _beginInteraction, { passive: true });
+    renderer.domElement.addEventListener('touchstart', _beginInteraction, { passive: true });
+    renderer.domElement.addEventListener('wheel', () => requestRender(45), { passive: true });
+    window.addEventListener('pointermove', (e) => {
+      if (_isInteracting || e.buttons !== 0) requestRender(12);
+    }, { passive: true });
+    window.addEventListener('touchmove', () => {
+      if (_isInteracting) requestRender(12);
+    }, { passive: true });
+    window.addEventListener('pointerup', () => { if (_isInteracting) _endInteraction(); }, { passive: true });
+    window.addEventListener('pointercancel', () => { if (_isInteracting) _endInteraction(); }, { passive: true });
+    window.addEventListener('touchend', () => { if (_isInteracting) _endInteraction(); }, { passive: true });
+    window.addEventListener('blur', () => { if (_isInteracting) _endInteraction(); });
+    window.addEventListener('keydown', () => requestRender(20));
+
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) requestRender(2);
+      if (!document.hidden) requestRender(4);
     });
 
     // Trigger render on any UI click/input inside controls-panel or quick nav
-    ['controls-panel', 'mobile-sectors-bar', 'mobile-quick-nav', 'compass-container', 'hud-restore-dock'].forEach(id => {
+    ['controls-panel', 'mobile-sectors-bar', 'mobile-quick-nav', 'compass-container', 'hud-restore-dock', 'top-bar'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
-        el.addEventListener('click', () => requestRender(6));
-        el.addEventListener('input', () => requestRender(6));
-        el.addEventListener('change', () => requestRender(6));
+        el.addEventListener('click', () => requestRender(8));
+        el.addEventListener('input', () => requestRender(8));
+        el.addEventListener('change', () => requestRender(8));
       }
     });
 
-    // Iniciar
-    updateMeshElevationsAndColors();
+    // Iniciar (setTextureMode já executa updateMeshElevationsAndColors uma única vez)
     setTextureMode('ortho');
-    requestRender(8);
+    requestRender(10);
     setTimeout(() => requestRender(4), 600);
     setTimeout(() => requestRender(4), 1800);
 
@@ -5983,10 +6049,10 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
-      requestRender(3);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchMobile ? 1.25 : 1.5));
+      requestRender(4);
     });
 
-    
     // Controle do Menu Mobile
     function toggleMobilePanel() {
       const panel = document.getElementById('controls-panel');
@@ -5999,14 +6065,13 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       } else {
         panel.classList.add('mobile-visible');
         if (btn) btn.innerHTML = '<span>✕ Fechar Menu</span>';
-        // Fecha modal de detalhe se estiver aberto
         const modal = document.getElementById('plot-modal');
         if (modal) modal.style.display = 'none';
       }
     }
 
     function animate() {
-      requestRender(2);
+      requestRender(4);
     }
 
     function toggleFotolivro(visible) {
@@ -6015,12 +6080,21 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     }
 
     requestRender(4);
-  
-    // Suporte a Hover com Tooltip de Parâmetros Físicos
-    const hoverTooltip = document.getElementById('hover-tooltip');
-    window.addEventListener('pointermove', onPointerMove);
+
+    // Suporte a Hover com Tooltip de Parâmetros Físicos (Throttled 75 ms & Desativado Durante Arraste/Touch)
+    var _lastHoverRayTs = 0;
+    if (!isTouchMobile) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+    }
 
     function onPointerMove(e) {
+      if (_isInteracting || e.buttons !== 0 || isTouchMobile) {
+        if (hoverTooltip) hoverTooltip.style.display = 'none';
+        return;
+      }
+      var now = performance.now();
+      if (now - _lastHoverRayTs < 75) return;
+      _lastHoverRayTs = now;
       if (e.target.closest('#controls-panel') || e.target.closest('#plot-modal') || e.target.closest('#top-bar') || e.target.closest('#phys-modal')) {
         if (hoverTooltip) hoverTooltip.style.display = 'none';
         return;
