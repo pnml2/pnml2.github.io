@@ -34,7 +34,7 @@
   <script src="360/lib/pannellum.js" defer></script>
 
   <!-- Estilos Customizados do Portal -->
-  <link rel="stylesheet" href="css/style.css?v=24fast" />
+  <link rel="stylesheet" href="css/style.css?v=24turbo" />
 </head>
 <body id="topo-portal" class="bg-[#F8FAFC] text-slate-900 antialiased min-h-screen flex flex-col">
   <div id="top-sentinel" class="scroll-sentinel" aria-hidden="true"></div>
@@ -1063,7 +1063,7 @@
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="btn-webgl-fullscreen" onclick="toggleWebGLFullscreen()" class="btn-secondary">⛶ Tela Cheia</button>
-            <a href="webgl/Visualizador_3D_Dossel_e_Terreno.html?v=24fast" target="_blank" rel="noopener" class="btn-primary">↗ Abrir em Nova Aba</a>
+            <a href="webgl/Visualizador_3D_Dossel_e_Terreno.html?v=24turbo" target="_blank" rel="noopener" class="btn-primary">↗ Abrir em Nova Aba</a>
           </div>
         </div>
 
@@ -1081,9 +1081,9 @@
               </p>
               <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
                 <button type="button" id="btn-launch-webgl" onclick="loadWebGLNow()" class="px-5 py-3 rounded-xl text-sm font-extrabold bg-[#E9D8A6] text-[#1B4332] hover:bg-white shadow-lg transition cursor-pointer">
-                  🚀 Carregar Modelo 3D Interativo (8,2 MB)
+                  🚀 Carregar Modelo 3D Interativo (60 FPS • Rápido)
                 </button>
-                <a href="webgl/Visualizador_3D_Dossel_e_Terreno.html?v=24fast" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 border border-white/25 text-white transition">
+                <a href="webgl/Visualizador_3D_Dossel_e_Terreno.html?v=24turbo" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 border border-white/25 text-white transition">
                   ↗ Abrir Direto em Nova Aba
                 </a>
               </div>
@@ -1091,10 +1091,10 @@
           </div>
           <div id="webgl-loading" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/92 text-white p-6 text-center z-10">
             <div class="text-3xl mb-2">🌐</div>
-            <div class="font-bold text-base">Inicializando Visualizador WebGL 3D Ultra-HD (8,2 MB + Textura 4K)...</div>
-            <p class="text-xs text-slate-300 mt-1 max-w-md">Montando malha MDT hgeoHNOR2020 (340×233), Ortomosaico 2023 4K, Outline de dossel e nuvens .las.</p>
+            <div class="font-bold text-base">Inicializando Visualizador WebGL 3D (Carregamento Rápido Progressivo 2K/4K)...</div>
+            <p class="text-xs text-slate-300 mt-1 max-w-md">Montando malha MDT hgeoHNOR2020, Ortomosaico 2023 nítido sob demanda e contorno de dossel.</p>
           </div>
-          <iframe id="webgl-iframe" data-src="webgl/Visualizador_3D_Dossel_e_Terreno.html?v=24fast"
+          <iframe id="webgl-iframe" data-src="webgl/Visualizador_3D_Dossel_e_Terreno.html?v=24turbo"
             title="Visualizador 3D Interativo do Dossel e Terreno do PNML II"
             class="w-full h-full border-0" allowfullscreen></iframe>
         </div>
@@ -1841,7 +1841,7 @@
     <span>Topo</span>
   </a>
 
-  <script src="js/i18n.js?v=24fast"></script>
-  <script src="js/app.js?v=24fast"></script>
+  <script src="js/i18n.js?v=24turbo"></script>
+  <script src="js/app.js?v=24turbo"></script>
 </body>
 </html>
