@@ -286,6 +286,8 @@ function switchTab(tabId, updateHash = true) {
 
   if (tabId === 'visao-geral' && !state.chartsInited) {
     initCharts();
+  } else if (tabId === 'modelo-3d') {
+    loadWebGLNow();
   } else if (tabId === 'tour-360') {
     ensureTour360Inited();
   } else if (tabId === 'album-fotos') {
