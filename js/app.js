@@ -288,6 +288,7 @@ function switchTab(tabId, updateHash = true) {
     initCharts();
   } else if (tabId === 'modelo-3d') {
     loadWebGLNow();
+    notifyWebGLVisibility(_webglStageInView);
   } else if (tabId === 'tour-360') {
     ensureTour360Inited();
   } else if (tabId === 'album-fotos') {
@@ -296,6 +297,9 @@ function switchTab(tabId, updateHash = true) {
     ensureAcervoCientificoLoaded();
   } else if (tabId === 'fotolivro-acervo') {
     ensureFotolivroLoaded();
+  }
+  if (tabId !== 'modelo-3d') {
+    notifyWebGLVisibility(false);
   }
 }
 
@@ -483,6 +487,30 @@ function initCharts(forceRebuild = false) {
 // ============================================================================
 // 3. MODELO 3D INTERATIVO (CAPA LEVE SOB DEMANDA + FULLSCREEN) — ABA 2
 // ============================================================================
+let _webglStageInView = true;
+let _webglStageObserver = null;
+
+function notifyWebGLVisibility(isVisible) {
+  const iframe = document.getElementById('webgl-iframe');
+  if (!iframe || !state.webglLoaded || !iframe.contentWindow) return;
+  try {
+    iframe.contentWindow.postMessage({ type: 'pnml-webgl-visibility', visible: !!isVisible }, '*');
+  } catch (e) {}
+}
+
+function initWebGLVisibilityObserver() {
+  if (_webglStageObserver || typeof IntersectionObserver === 'undefined') return;
+  const stage = document.getElementById('webgl-stage');
+  if (!stage) return;
+  _webglStageObserver = new IntersectionObserver((entries) => {
+    const entry = entries[0];
+    if (!entry) return;
+    _webglStageInView = entry.isIntersecting;
+    notifyWebGLVisibility(_webglStageInView && state.activeTab === 'modelo-3d');
+  }, { threshold: 0.05 });
+  _webglStageObserver.observe(stage);
+}
+
 function loadWebGLNow() {
   const iframe = document.getElementById('webgl-iframe');
   const cover = document.getElementById('webgl-cover');
@@ -494,8 +522,10 @@ function loadWebGLNow() {
 
   iframe.src = iframe.dataset.src;
   state.webglLoaded = true;
+  initWebGLVisibilityObserver();
   iframe.addEventListener('load', () => {
     if (loading) loading.classList.add('hidden');
+    notifyWebGLVisibility(_webglStageInView && state.activeTab === 'modelo-3d');
   }, { once: true });
   setTimeout(() => {
     if (loading) loading.classList.add('hidden');
