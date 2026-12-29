@@ -168,8 +168,9 @@
     }
     #legend-panel {
       position: absolute;
-      bottom: 20px;
+      bottom: 54px;
       right: 16px;
+      max-width: min(520px, calc(100vw - 380px));
       background: rgba(15, 23, 42, 0.94);
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.15);
@@ -1173,6 +1174,14 @@
         <button class="ctrl-btn" id="btn-mode-terrain" onclick="setLayerMode('terrain')">Solo</button>
         <button class="ctrl-btn" id="btn-mode-both" onclick="setLayerMode('both')">Ambos</button>
       </div>
+      <div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08);">
+        <div class="slider-label" style="margin-bottom:5px;"><span>Resolução / Desempenho:</span><span id="quality-badge-text" style="color:#38bdf8; font-weight:700;">2K HD</span></div>
+        <div class="btn-group-3">
+          <button class="ctrl-btn" id="btn-qual-1k" onclick="setQualityPreset('1k')" title="Malha 140×96 + textura 1K (~200 KB) — máxima fluidez em qualquer celular ou PC">⚡ 1K Leve</button>
+          <button class="ctrl-btn" id="btn-qual-2k" onclick="setQualityPreset('2k')" title="Malha 210×144 + textura 2K (~656 KB) — equilíbrio nitidez × velocidade">✨ 2K HD</button>
+          <button class="ctrl-btn" id="btn-qual-4k" onclick="setQualityPreset('4k')" title="Malha 340×233 + textura 4K (~2,4 MB) — detalhe máximo sob demanda">💎 4K Ultra</button>
+        </div>
+      </div>
       <div class="toggle-row" style="margin-top:6px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.08);">
         <span>✒️ Contorno de Copas (Outline)</span>
         <input type="checkbox" id="chk-outline" checked onchange="toggleOutline(this.checked)">
@@ -1270,6 +1279,7 @@
 
   <!-- Barra Discreta de Restauração de Painéis e Modo Tela Limpa -->
   <div id="hud-restore-dock" aria-label="Controles de visibilidade dos painéis">
+    <button id="btn-hud-quality" class="hud-dock-btn" onclick="cycleQualityPreset()" title="Alternar resolução/desempenho do 3D (1K Leve → 2K HD → 4K Ultra)">✨ 2K</button>
     <button id="btn-hud-master" class="hud-dock-btn hud-master-btn" onclick="toggleAllHudPanels()" title="Ocultar ou mostrar todos os painéis (Atalho: H)">👁️ Tela Limpa</button>
     <button id="restore-title" class="hud-dock-btn hud-hidden" onclick="toggleHudPanel('title', false)">+ 🏷️ Título</button>
     <button id="restore-datum" class="hud-dock-btn hud-hidden" onclick="toggleHudPanel('datum', false)">+ 📍 Datum</button>
@@ -4102,8 +4112,44 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 10, 25000);
     camera.position.set(0, 1100, 1800);
 
-    // Calibração Profissional Touch & Desktop (Alta Fluidez 60 FPS)
+    // Calibração Profissional Touch, Baixa Memória & Desktop (Seletor 1K Leve / 2K HD / 4K Ultra)
     const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 768);
+    const isLowMemDevice = isTouchMobile || (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4) || (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4);
+
+    const QUALITY_PRESETS = {
+      '1k': {
+        key: '1k', label: '⚡ 1K Leve', shortLabel: '⚡ 1K', badge: '1K Leve',
+        orthoUrl: 'textures/ortho2023_1k.jpg', meshNx: 140, meshNy: 96, dprCap: 1.0, aniso: 1
+      },
+      '2k': {
+        key: '2k', label: '✨ 2K HD', shortLabel: '✨ 2K', badge: '2K HD',
+        orthoUrl: 'textures/ortho2023_2k.jpg', meshNx: 210, meshNy: 144, dprCap: 1.25, aniso: 2
+      },
+      '4k': {
+        key: '4k', label: '💎 4K Ultra', shortLabel: '💎 4K', badge: '4K Ultra',
+        orthoUrl: 'textures/ortho2023_hd.jpg', meshNx: 340, meshNy: 233, dprCap: 1.5, aniso: 4
+      }
+    };
+
+    var currentQuality = isLowMemDevice ? '1k' : '2k';
+    try {
+      const savedQ = localStorage.getItem('pnml_3d_quality');
+      if (savedQ && QUALITY_PRESETS[savedQ]) currentQuality = savedQ;
+    } catch (e) {}
+
+    var _dprCap = QUALITY_PRESETS[currentQuality].dprCap;
+
+    // Vetores e matrizes scratch pré-alocados (evita alocações e GC em handlers de câmera/navegação)
+    const _flyStartPos = new THREE.Vector3();
+    const _flyStartTarget = new THREE.Vector3();
+    const _flyEndPos = new THREE.Vector3();
+    const _flyEndTarget = new THREE.Vector3();
+    const _tmpVecA = new THREE.Vector3();
+    const _tmpVecB = new THREE.Vector3();
+    const _tmpMat4 = new THREE.Matrix4();
+    const _tmpPos = new THREE.Vector3();
+    const _tmpScale = new THREE.Vector3();
+    const _flatRingQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isTouchMobile,
@@ -4111,7 +4157,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       powerPreference: 'high-performance'
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchMobile ? 1.25 : 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _dprCap));
     renderer.shadowMap.enabled = false;
     container.appendChild(renderer.domElement);
 
@@ -4146,8 +4192,9 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
     // === PIPELINE ASSÍNCRONO DE TEXTURAS (DECODIFICAÇÃO FORA DA THREAD PRINCIPAL • ZERO TRAVAMENTO) ===
     const WEBGL_ASSET_BASE = (window.location.pathname && window.location.pathname.indexOf('/360/') !== -1) ? '../webgl/' : '';
-    const maxAniso = (renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
-      ? Math.min(isTouchMobile ? 2 : 4, renderer.capabilities.getMaxAnisotropy() || 2) : 2;
+    const _gpuMaxAniso = (renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
+      ? (renderer.capabilities.getMaxAnisotropy() || 1) : 1;
+    var maxAniso = Math.min(QUALITY_PRESETS[currentQuality].aniso, _gpuMaxAniso);
 
     function configureTextureQuality(tex) {
       if (!tex) return tex;
@@ -4274,50 +4321,138 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       return p;
     }
 
-    // Carrega imediatamente a textura 2K nítida (2048×1404) tanto no celular quanto no computador
-    loadMapTextureAsync('ortho', true).then(function() {
-      // Pré-aquece em segundo plano as 2 camadas temáticas mais consultadas após estabilizar
-      setTimeout(function() {
-        if (!document.hidden) loadMapTextureAsync('classes', true);
-      }, 1800);
-      // No desktop, faz upgrade progressivo silencioso para 4K (4096×2808) apenas em janela ociosa
-      if (!isTouchMobile && window.location.protocol !== 'file:') {
-        setTimeout(function() {
-          const img4k = new Image();
-          img4k.decoding = 'async';
-          img4k.crossOrigin = 'anonymous';
-          img4k.onload = function() {
-            const doneDecode = function() {
-              const upload4k = function() {
-                const hdTex = new THREE.Texture(img4k);
-                configureTextureQuality(hdTex);
-                _loadedTextures.ortho = hdTex;
-                matOrtho.map = hdTex;
-                if (window.requestRender) window.requestRender(4);
-              };
-              if (_isInteracting) _deferredUploads.push(upload4k);
-              else upload4k();
-            };
-            if (typeof img4k.decode === 'function') img4k.decode().then(doneDecode).catch(doneDecode);
-            else doneDecode();
-          };
-          img4k.src = WEBGL_ASSET_BASE + 'textures/ortho2023_hd.jpg';
-        }, 2600);
+    // Inicializa URL da Ortofoto conforme a qualidade escolhida (4K NUNCA baixa automaticamente!)
+    TEXTURE_URLS.ortho = QUALITY_PRESETS[currentQuality].orthoUrl;
+    var _orthoSeqId = 0;
+
+    function _syncQualityUI() {
+      const cfg = QUALITY_PRESETS[currentQuality] || QUALITY_PRESETS['2k'];
+      ['1k', '2k', '4k'].forEach(function(k) {
+        const b = document.getElementById('btn-qual-' + k);
+        if (b) b.classList.toggle('active', k === currentQuality);
+      });
+      const badge = document.getElementById('quality-badge-text');
+      if (badge) badge.innerText = cfg.badge;
+      const hudBtn = document.getElementById('btn-hud-quality');
+      if (hudBtn) hudBtn.innerText = cfg.shortLabel;
+    }
+
+    // === MALHA 3D ADAPTATIVA POR PRESET (1K: 140×96 | 2K: 210×144 | 4K: 340×233) ===
+    var meshNx = QUALITY_PRESETS[currentQuality].meshNx;
+    var meshNy = QUALITY_PRESETS[currentQuality].meshNy;
+    var meshVertCount = meshNx * meshNy;
+
+    function _createTerrainGeometry(segX, segY) {
+      const g = new THREE.PlaneBufferGeometry(widthM, heightM, segX - 1, segY - 1);
+      g.rotateX(-Math.PI / 2);
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(segX * segY * 3).fill(1.0), 3));
+      return g;
+    }
+
+    var geomMDT = _createTerrainGeometry(meshNx, meshNy);
+    var geomMDS = _createTerrainGeometry(meshNx, meshNy);
+
+    function _loadOrthoForPreset(url, isSilent) {
+      const mySeq = ++_orthoSeqId;
+      const fullUrl = url.indexOf('data:') === 0 ? url : (WEBGL_ASSET_BASE + url);
+      const img = new Image();
+      img.decoding = 'async';
+      img.crossOrigin = 'anonymous';
+      const finalize = function() {
+        if (mySeq !== _orthoSeqId) return;
+        const doUpload = function() {
+          if (mySeq !== _orthoSeqId) return;
+          const oldTex = _loadedTextures.ortho;
+          const newTex = new THREE.Texture(img);
+          configureTextureQuality(newTex);
+          _loadedTextures.ortho = newTex;
+          matOrtho.map = newTex;
+          if (oldTex && oldTex !== orthoPreviewTex && oldTex !== newTex && typeof oldTex.dispose === 'function') {
+            oldTex.dispose();
+          }
+          if (window.requestRender) window.requestRender(5);
+          if (!isSilent && typeof showMobileToast === 'function') {
+            showMobileToast((QUALITY_PRESETS[currentQuality].label) + ' carregado!');
+          }
+        };
+        if (_isInteracting && isSilent) _deferredUploads.push(doUpload);
+        else doUpload();
+      };
+      img.onload = function() {
+        if (typeof img.decode === 'function') img.decode().then(finalize).catch(finalize);
+        else finalize();
+      };
+      img.onerror = function() {
+        if (!isSilent && typeof showMobileToast === 'function') {
+          showMobileToast('⚠️ Não foi possível carregar esta resolução.');
+        }
+      };
+      img.src = fullUrl;
+    }
+
+    function setQualityPreset(preset, silent) {
+      if (!QUALITY_PRESETS[preset]) return;
+      const cfg = QUALITY_PRESETS[preset];
+      const changed = (preset !== currentQuality);
+      currentQuality = preset;
+      try { localStorage.setItem('pnml_3d_quality', preset); } catch (e) {}
+
+      _dprCap = cfg.dprCap;
+      maxAniso = Math.min(cfg.aniso, _gpuMaxAniso);
+      TEXTURE_URLS.ortho = cfg.orthoUrl;
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _dprCap));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (typeof lidarLab !== 'undefined' && lidarLab.renderer) {
+        lidarLab.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _dprCap));
       }
-    });
 
-    // === MALHA 3D ADAPTATIVA (340×233 DESKTOP • 170×117 MOBILE = 4× MENOS TRIÂNGULOS NO CELULAR) ===
-    const meshNx = isTouchMobile ? 170 : nx;
-    const meshNy = isTouchMobile ? 117 : ny;
-    const meshVertCount = meshNx * meshNy;
+      // Atualiza anisotropia das texturas já carregadas em GPU
+      Object.keys(_loadedTextures).forEach(function(k) {
+        const t = _loadedTextures[k];
+        if (t && k !== 'ortho') {
+          t.anisotropy = maxAniso;
+          t.needsUpdate = true;
+        }
+      });
 
-    const geomMDT = new THREE.PlaneBufferGeometry(widthM, heightM, meshNx - 1, meshNy - 1);
-    geomMDT.rotateX(-Math.PI / 2);
-    geomMDT.setAttribute('color', new THREE.BufferAttribute(new Float32Array(meshVertCount * 3).fill(1.0), 3));
+      // Reconstroi geometria com dispose() seguro caso a densidade tenha mudado
+      if (meshNx !== cfg.meshNx || meshNy !== cfg.meshNy) {
+        const oldMDT = geomMDT;
+        const oldMDS = geomMDS;
+        meshNx = cfg.meshNx;
+        meshNy = cfg.meshNy;
+        meshVertCount = meshNx * meshNy;
+        geomMDT = _createTerrainGeometry(meshNx, meshNy);
+        geomMDS = _createTerrainGeometry(meshNx, meshNy);
+        if (typeof meshMDT !== 'undefined') meshMDT.geometry = geomMDT;
+        if (typeof meshMDS !== 'undefined') meshMDS.geometry = geomMDS;
+        try { oldMDT.dispose(); } catch (e) {}
+        try { oldMDS.dispose(); } catch (e) {}
+        _lastMdsSig = '';
+        _lastMdtSig = '';
+        updateMeshElevationsAndColors(true);
+      }
 
-    const geomMDS = new THREE.PlaneBufferGeometry(widthM, heightM, meshNx - 1, meshNy - 1);
-    geomMDS.rotateX(-Math.PI / 2);
-    geomMDS.setAttribute('color', new THREE.BufferAttribute(new Float32Array(meshVertCount * 3).fill(1.0), 3));
+      _syncQualityUI();
+      if (!silent && changed && typeof showMobileToast === 'function') {
+        if (preset === '4k') showMobileToast('💎 Carregando 4K Ultra (~2,4 MB)...');
+        else if (preset === '2k') showMobileToast('✨ Qualidade 2K HD ativada');
+        else showMobileToast('⚡ Qualidade 1K Leve ativada (máxima fluidez)');
+      }
+
+      _loadOrthoForPreset(cfg.orthoUrl, !!silent);
+      if (window.requestRender) window.requestRender(6);
+    }
+
+    function cycleQualityPreset() {
+      const order = ['1k', '2k', '4k'];
+      const next = order[(order.indexOf(currentQuality) + 1) % order.length];
+      setQualityPreset(next, false);
+    }
+
+    // Carrega APENAS a textura do preset selecionado (1K no mobile / 2K no desktop)
+    _loadOrthoForPreset(QUALITY_PRESETS[currentQuality].orthoUrl, true);
 
     function sampleElevation(worldX, worldZ) {
       const u = Math.max(0, Math.min(1, (worldX + widthM / 2) / widthM));
@@ -4339,36 +4474,69 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     }
 
     let outlineEnabled = true;
-    let _lastTerrainSig = '';
+    let _lastMdsSig = '';
+    let _lastMdtSig = '';
+    let _lastBoundaryZ = NaN;
     let _lastOverlaySig = '';
+
+    // Amostragem bilinear dentro da máscara costeira (preserva 176,27 ha e cotas críticas 0,80 m / 1,35 m no LOD)
+    function _sampleBilinearMasked(arr, gx, gy) {
+      const x0 = Math.floor(gx);
+      const y0 = Math.floor(gy);
+      const x1 = Math.min(nx - 1, x0 + 1);
+      const y1 = Math.min(ny - 1, y0 + 1);
+      const fx = gx - x0;
+      const fy = gy - y0;
+      const i00 = y0 * nx + x0;
+      const i10 = y0 * nx + x1;
+      const i01 = y1 * nx + x0;
+      const i11 = y1 * nx + x1;
+      let wSum = 0.0;
+      let vSum = 0.0;
+      if (islandMaskBits[i00]) { const w = (1 - fx) * (1 - fy); vSum += (arr[i00] || 0.0) * w; wSum += w; }
+      if (islandMaskBits[i10]) { const w = fx * (1 - fy);       vSum += (arr[i10] || 0.0) * w; wSum += w; }
+      if (islandMaskBits[i01]) { const w = (1 - fx) * fy;       vSum += (arr[i01] || 0.0) * w; wSum += w; }
+      if (islandMaskBits[i11]) { const w = fx * fy;             vSum += (arr[i11] || 0.0) * w; wSum += w; }
+      return wSum > 0.0 ? (vSum / wSum) : 0.0;
+    }
 
     function updateMeshElevationsAndColors(forceRebuild) {
       const isHistorical2D = (textureMode === 'ortho1957' || textureMode === 'classes1957' || textureMode === 'ortho1978' || textureMode === 'classes1978');
       const epochKey = isHistorical2D ? 'flat' : ((textureMode === 'ortho2012' || textureMode === 'classes2012') ? '2012' : '2023');
-      const terrainSig = epochKey + '|' + currentZScale.toFixed(3) + '|' + (outlineEnabled ? '1' : '0');
+      const mdsSig = epochKey + '|' + currentZScale.toFixed(3) + '|' + (outlineEnabled ? '1' : '0');
+      const mdtSig = currentZScale.toFixed(3);
       const overlaySig = epochKey + '|' + layerMode + '|' + currentZScale.toFixed(3);
+      const needBilinear = (meshNx !== nx || meshNy !== ny);
+      const stepX = (nx - 1) / Math.max(1, meshNx - 1);
+      const stepY = (ny - 1) / Math.max(1, meshNy - 1);
+      const showMDSNow = (typeof meshMDS === 'undefined') ? (layerMode !== 'terrain') : meshMDS.visible;
+      const showMDTNow = (typeof meshMDT === 'undefined') ? (layerMode !== 'canopy') : meshMDT.visible;
 
-      if (forceRebuild || terrainSig !== _lastTerrainSig) {
-        _lastTerrainSig = terrainSig;
-        const posMDT = geomMDT.attributes.position.array;
+      if (showMDSNow && (forceRebuild || mdsSig !== _lastMdsSig)) {
+        _lastMdsSig = mdsSig;
         const posMDS = geomMDS.attributes.position.array;
         const colMDS = geomMDS.attributes.color.array;
         const activeCHM = epochKey === 'flat' ? null : (epochKey === '2012' ? chmData2012 : chmData2023);
-        const stepX = (nx - 1) / Math.max(1, meshNx - 1);
-        const stepY = (ny - 1) / Math.max(1, meshNy - 1);
 
         for (let my = 0; my < meshNy; my++) {
-          const srcY = Math.min(ny - 1, Math.round(my * stepY));
+          const gy = my * stepY;
+          const srcY = Math.min(ny - 1, Math.round(gy));
           const srcRow = srcY * nx;
           const dstRow = my * meshNx;
           for (let mx = 0; mx < meshNx; mx++) {
-            const srcX = Math.min(nx - 1, Math.round(mx * stepX));
+            const gx = mx * stepX;
+            const srcX = Math.min(nx - 1, Math.round(gx));
             const srcIdx = srcRow + srcX;
             const dstIdx = dstRow + mx;
             const inside = islandMaskBits[srcIdx] === 1;
-            const zg = inside ? mdtData[srcIdx] : 0.0;
-            const h = (inside && activeCHM) ? (activeCHM[srcIdx] || 0.0) : 0.0;
-            posMDT[dstIdx * 3 + 1] = zg * currentZScale;
+            let zg = 0.0;
+            let h = 0.0;
+            if (inside) {
+              zg = needBilinear ? _sampleBilinearMasked(mdtData, gx, gy) : mdtData[srcIdx];
+              if (activeCHM) {
+                h = needBilinear ? _sampleBilinearMasked(activeCHM, gx, gy) : (activeCHM[srcIdx] || 0.0);
+              }
+            }
             posMDS[dstIdx * 3 + 1] = (zg + h) * currentZScale;
           }
         }
@@ -4409,11 +4577,36 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
           colMDS.fill(1.0);
         }
 
-        geomMDT.attributes.position.needsUpdate = true;
         geomMDS.attributes.position.needsUpdate = true;
         geomMDS.attributes.color.needsUpdate = true;
-        geomMDT.computeVertexNormals();
         geomMDS.computeVertexNormals();
+      }
+
+      if (showMDTNow && (forceRebuild || mdtSig !== _lastMdtSig)) {
+        _lastMdtSig = mdtSig;
+        const posMDT = geomMDT.attributes.position.array;
+        for (let my = 0; my < meshNy; my++) {
+          const gy = my * stepY;
+          const srcY = Math.min(ny - 1, Math.round(gy));
+          const srcRow = srcY * nx;
+          const dstRow = my * meshNx;
+          for (let mx = 0; mx < meshNx; mx++) {
+            const gx = mx * stepX;
+            const srcX = Math.min(nx - 1, Math.round(gx));
+            const srcIdx = srcRow + srcX;
+            const dstIdx = dstRow + mx;
+            const zg = islandMaskBits[srcIdx] === 1
+              ? (needBilinear ? _sampleBilinearMasked(mdtData, gx, gy) : mdtData[srcIdx])
+              : 0.0;
+            posMDT[dstIdx * 3 + 1] = zg * currentZScale;
+          }
+        }
+        geomMDT.attributes.position.needsUpdate = true;
+        geomMDT.computeVertexNormals();
+      }
+
+      if (forceRebuild || isNaN(_lastBoundaryZ) || Math.abs(currentZScale - _lastBoundaryZ) > 0.0005) {
+        _lastBoundaryZ = currentZScale;
         updateBoundaryLineElevations();
       }
 
@@ -4544,13 +4737,13 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     }
 
     function resetNorth() {
-      const target = controls.target.clone();
-      const dist = camera.position.distanceTo(target);
-      const curPitch = Math.asin(Math.max(-1, Math.min(1, (camera.position.y - target.y) / dist)));
-      const newY = target.y + dist * Math.sin(curPitch);
+      _tmpVecA.copy(controls.target);
+      const dist = Math.max(1e-4, camera.position.distanceTo(_tmpVecA));
+      const curPitch = Math.asin(Math.max(-1, Math.min(1, (camera.position.y - _tmpVecA.y) / dist)));
+      const newY = _tmpVecA.y + dist * Math.sin(curPitch);
       const horizontalDist = dist * Math.cos(curPitch);
       // Apontar exatamente para o Norte (camera ao Sul do alvo, olhando em direção a -Z)
-      flyCamera(target.x, newY, target.z + horizontalDist, target.x, target.y, target.z);
+      flyCamera(_tmpVecA.x, newY, _tmpVecA.z + horizontalDist, _tmpVecA.x, _tmpVecA.y, _tmpVecA.z);
     }
 
     scene.add(boundaryGroup);
@@ -4638,15 +4831,25 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     const macroGroup = new THREE.Group();
     const raycastMeshes = [];
 
+    // Geometrias compartilhadas das 4 Macro-Parcelas (reduz memória GPU e draw setup)
+    const _macroDiscGeomCache = {};
+    const _macroRingGeomCache = {};
+    const sharedMacroPinGeom = new THREE.SphereBufferGeometry(5.0, 14, 12);
+
     macroPlots.forEach(p => {
       const pGroup = new THREE.Group();
       pGroup.position.set(p.x, 0, p.z);
       const col = p.color || 0xfbbf24;
       const gZ = (p.z_ground || 1.25) * currentZScale;
       const cylH = Math.max(3, p.h_max * currentZScale);
+      const rKey = String(p.raio);
+
+      if (!_macroDiscGeomCache[rKey]) _macroDiscGeomCache[rKey] = new THREE.CircleBufferGeometry(p.raio, 28);
+      if (!_macroRingGeomCache[rKey]) _macroRingGeomCache[rKey] = new THREE.RingBufferGeometry(p.raio - 0.6, p.raio, 28);
+      const discGeom = _macroDiscGeomCache[rKey];
+      const ringGeom = _macroRingGeomCache[rKey];
 
       // Disco preenchido no solo (Área física real de 600 m²)
-      const discGeom = new THREE.CircleBufferGeometry(p.raio, 36);
       const discMat = new THREE.MeshBasicMaterial({
         color: col,
         transparent: true,
@@ -4661,7 +4864,6 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       pGroup.add(disc);
 
       // Anel perimetral nítido no solo (Circunferência r = 13.82 m)
-      const ringGeom = new THREE.RingBufferGeometry(p.raio - 0.6, p.raio, 36);
       const ringMat = new THREE.MeshBasicMaterial({
         color: col,
         side: THREE.DoubleSide
@@ -4672,7 +4874,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       pGroup.add(ring);
 
       // Cilindro volumétrico 3D (Extrusão do dossel florestal)
-      const cylGeom = new THREE.CylinderBufferGeometry(p.raio, p.raio, cylH, 36, 1, true);
+      const cylGeom = new THREE.CylinderBufferGeometry(p.raio, p.raio, cylH, 28, 1, true);
       const cylMat = new THREE.MeshBasicMaterial({
         color: col,
         transparent: true,
@@ -4685,25 +4887,19 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       cyl.userData = p;
       pGroup.add(cyl);
 
-      // Anel no topo do dossel (Área de interceptação das copas)
-      const topRingGeom = new THREE.RingBufferGeometry(p.raio - 0.6, p.raio, 36);
-      const topRingMat = new THREE.MeshBasicMaterial({
-        color: col,
-        side: THREE.DoubleSide
-      });
-      const topRing = new THREE.Mesh(topRingGeom, topRingMat);
+      // Anel no topo do dossel (Área de interceptação das copas — reutiliza geometria e material do anel)
+      const topRing = new THREE.Mesh(ringGeom, ringMat);
       topRing.rotation.x = -Math.PI / 2;
       topRing.position.y = gZ + cylH;
       pGroup.add(topRing);
 
       // Pino marcador flutuante no topo
-      const pinGeom = new THREE.SphereBufferGeometry(5.0, 16, 16);
       const pinMat = new THREE.MeshLambertMaterial({
         color: col,
         emissive: col,
         emissiveIntensity: 0.6
       });
-      const pin = new THREE.Mesh(pinGeom, pinMat);
+      const pin = new THREE.Mesh(sharedMacroPinGeom, pinMat);
       pin.position.y = gZ + cylH + 5.0;
       pin.userData = p;
       pGroup.add(pin);
@@ -4714,110 +4910,123 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     scene.add(macroGroup);
 
     // 5. Marcadores e Áreas Reais das 30 Sub-Parcelas ABA LiDAR (200 m² | r = 7,98 m)
+    // Compartilha geometrias base e apenas 2 paletas de materiais (Interior / Borda = 8 materiais em vez de 150)
     const subGroup = new THREE.Group();
     subGroup.visible = true; // Ativo por padrão para visualização imediata
+
+    const _subDiscGeomCache = {};
+    const _subCylGeomCache = {};
+    const sharedSubRingGeom = new THREE.RingBufferGeometry(7.53, 7.98, 18);
+    const sharedSubPinGeom = new THREE.SphereBufferGeometry(2.5, 10, 8);
+    const _subMats = {
+      interior: {
+        disc: new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
+        ring: new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide }),
+        cyl:  new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }),
+        pin:  new THREE.MeshLambertMaterial({ color: 0xf43f5e, emissive: 0xf43f5e, emissiveIntensity: 0.7 })
+      },
+      borda: {
+        disc: new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
+        ring: new THREE.MeshBasicMaterial({ color: 0x06b6d4, side: THREE.DoubleSide }),
+        cyl:  new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }),
+        pin:  new THREE.MeshLambertMaterial({ color: 0x06b6d4, emissive: 0x06b6d4, emissiveIntensity: 0.7 })
+      }
+    };
+
+    const _subRingRecords = [];
+    const _subPlotGroups = [];
+    let _nIntPlots = 0;
+    let _nBorPlots = 0;
+    subPlots.forEach(p => {
+      if ((p.name && p.name.includes('Interior')) || (p.estrato === 'Interior')) _nIntPlots++;
+      else _nBorPlots++;
+    });
+
+    // 60 anéis agrupados em apenas 2 InstancedMesh (60 draw calls -> 2 draw calls!)
+    const subRingsInterior = new THREE.InstancedMesh(sharedSubRingGeom, _subMats.interior.ring, Math.max(1, _nIntPlots * 2));
+    const subRingsBorda = new THREE.InstancedMesh(sharedSubRingGeom, _subMats.borda.ring, Math.max(1, _nBorPlots * 2));
+    subRingsInterior.frustumCulled = false;
+    subRingsBorda.frustumCulled = false;
+    let _intRingCursor = 0;
+    let _borRingCursor = 0;
 
     subPlots.forEach(p => {
       const pGroup = new THREE.Group();
       pGroup.position.set(p.x, 0, p.z);
-      
-      // Cores por estrato: Magenta vibrante (Interior) ou Ciano brilhante (Borda)
+
       const isInterior = (p.name && p.name.includes('Interior')) || (p.estrato === 'Interior');
-      const col = isInterior ? 0xf43f5e : 0x06b6d4;
+      const mats = isInterior ? _subMats.interior : _subMats.borda;
       const gZ = (p.z_ground || 1.25) * currentZScale;
       const hMax = (p.h_max || p.h_med || 8.0);
       const cylH = Math.max(3, hMax * currentZScale);
+      const rKey = String(p.raio);
+      const rScale = (p.raio || 7.98) / 7.98;
 
-      // 1. Disco preenchido no solo (Área física de amostragem = 200 m²)
-      const discGeom = new THREE.CircleBufferGeometry(p.raio, 18);
-      const discMat = new THREE.MeshBasicMaterial({
-        color: col,
-        transparent: true,
-        opacity: 0.35,
-        side: THREE.DoubleSide,
-        depthWrite: false
-      });
-      const disc = new THREE.Mesh(discGeom, discMat);
+      if (!_subDiscGeomCache[rKey]) _subDiscGeomCache[rKey] = new THREE.CircleBufferGeometry(p.raio, 18);
+      if (!_subCylGeomCache[rKey])  _subCylGeomCache[rKey]  = new THREE.CylinderBufferGeometry(p.raio, p.raio, 1.0, 16, 1, true);
+
+      // 0. Disco preenchido no solo (Área física de amostragem = 200 m²)
+      const disc = new THREE.Mesh(_subDiscGeomCache[rKey], mats.disc);
       disc.rotation.x = -Math.PI / 2;
       disc.position.y = gZ + 0.2;
       disc.userData = p;
       pGroup.add(disc);
 
-      // 2. Anel de contorno perimetral no solo (Perímetro r = 7.98 m)
-      const ringGeom = new THREE.RingBufferGeometry(p.raio - 0.45, p.raio, 18);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: col,
-        side: THREE.DoubleSide
-      });
-      const ring = new THREE.Mesh(ringGeom, ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = gZ + 0.25;
-      pGroup.add(ring);
-
-      // 3. Cilindro volumétrico 3D (Coluna vertical do dossel amostrada pelo LiDAR)
-      const cylGeom = new THREE.CylinderBufferGeometry(p.raio, p.raio, cylH, 16, 1, true);
-      const cylMat = new THREE.MeshBasicMaterial({
-        color: col,
-        transparent: true,
-        opacity: 0.25,
-        side: THREE.DoubleSide,
-        depthWrite: false
-      });
-      const cyl = new THREE.Mesh(cylGeom, cylMat);
+      // 1. Cilindro volumétrico 3D (altura controlada via scale.y)
+      const cyl = new THREE.Mesh(_subCylGeomCache[rKey], mats.cyl);
+      cyl.scale.y = cylH;
       cyl.position.y = gZ + cylH / 2;
       cyl.userData = p;
       pGroup.add(cyl);
 
-      // 4. Anel no topo do dossel (Delineando o fechamento das copas na parcela)
-      const topRingGeom = new THREE.RingBufferGeometry(p.raio - 0.45, p.raio, 18);
-      const topRingMat = new THREE.MeshBasicMaterial({
-        color: col,
-        side: THREE.DoubleSide
-      });
-      const topRing = new THREE.Mesh(topRingGeom, topRingMat);
-      topRing.rotation.x = -Math.PI / 2;
-      topRing.position.y = gZ + cylH;
-      pGroup.add(topRing);
-
-      // 5. Pino marcador central no topo (Esfera para clique fácil)
-      const pinGeom = new THREE.SphereBufferGeometry(2.5, 10, 8);
-      const pinMat = new THREE.MeshLambertMaterial({
-        color: col,
-        emissive: col,
-        emissiveIntensity: 0.7
-      });
-      const pin = new THREE.Mesh(pinGeom, pinMat);
+      // 2. Pino marcador central no topo (Esfera para clique fácil)
+      const pin = new THREE.Mesh(sharedSubPinGeom, mats.pin);
       pin.position.y = gZ + cylH + 3.0;
       pin.userData = p;
       pGroup.add(pin);
 
+      // Registra instâncias dos anéis (base e topo) no InstancedMesh correspondente
+      const instTarget = isInterior ? subRingsInterior : subRingsBorda;
+      const baseIdx = isInterior ? _intRingCursor++ : _borRingCursor++;
+      const topIdx = isInterior ? _intRingCursor++ : _borRingCursor++;
+      _tmpScale.set(rScale, rScale, 1);
+      _tmpPos.set(p.x, gZ + 0.25, p.z);
+      _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
+      instTarget.setMatrixAt(baseIdx, _tmpMat4);
+      _tmpPos.set(p.x, gZ + cylH, p.z);
+      _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
+      instTarget.setMatrixAt(topIdx, _tmpMat4);
+      _subRingRecords.push({ target: instTarget, baseIdx: baseIdx, topIdx: topIdx, x: p.x, z: p.z, rScale: rScale });
+
       raycastMeshes.push(pin, cyl, disc);
+      _subPlotGroups.push(pGroup);
       subGroup.add(pGroup);
     });
+    subRingsInterior.instanceMatrix.needsUpdate = true;
+    subRingsBorda.instanceMatrix.needsUpdate = true;
+    subGroup.add(subRingsInterior);
+    subGroup.add(subRingsBorda);
     scene.add(subGroup);
 
     // 6. Marcadores do Fotolivro (360°, Flora, Fauna e Drone)
+    // Todas as 22 hastes verticais agrupadas em 1 único LineSegments (22 -> 1 draw call!)
     const fotolivroGroup = new THREE.Group();
     const anim360Rings = [];
+    const _stemPositions = new Float32Array(fotolivroPoints.length * 6);
+    const _stemColors = new Float32Array(fotolivroPoints.length * 6);
 
-    fotolivroPoints.forEach(p => {
+    fotolivroPoints.forEach((p, _pIdx) => {
       const pGroup = new THREE.Group();
       pGroup.position.set(p.x, 0, p.z);
       const col = new THREE.Color(p.color || '#38bdf8');
       const gZ = (p.z_ground || 1.0) * currentZScale;
       const hZ = p.tipo === 'drone' ? (p.z_ground + (p.h_voo || 60)) * currentZScale : (p.z_ground + (p.h_dossel || 3)) * currentZScale;
 
-      // Haste vertical de ancoragem
-      const lineGeom = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, gZ, 0),
-        new THREE.Vector3(0, hZ, 0)
-      ]);
-      const lineMat = new THREE.LineBasicMaterial({ 
-        color: col, 
-        transparent: true, 
-        opacity: p.tipo === 'drone' ? 0.45 : 0.85 
-      });
-      pGroup.add(new THREE.Line(lineGeom, lineMat));
+      const _off = _pIdx * 6;
+      _stemPositions[_off]     = p.x; _stemPositions[_off + 1] = gZ; _stemPositions[_off + 2] = p.z;
+      _stemPositions[_off + 3] = p.x; _stemPositions[_off + 4] = hZ; _stemPositions[_off + 5] = p.z;
+      _stemColors[_off]     = col.r; _stemColors[_off + 1] = col.g; _stemColors[_off + 2] = col.b;
+      _stemColors[_off + 3] = col.r; _stemColors[_off + 4] = col.g; _stemColors[_off + 5] = col.b;
 
       if (p.tipo === '360') {
         // Marcador 360: Esfera pulsante com anel giratório
@@ -4931,6 +5140,11 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
       fotolivroGroup.add(pGroup);
     });
+    const _stemsGeom = new THREE.BufferGeometry();
+    _stemsGeom.setAttribute('position', new THREE.BufferAttribute(_stemPositions, 3));
+    _stemsGeom.setAttribute('color', new THREE.BufferAttribute(_stemColors, 3));
+    const _stemsMat = new THREE.LineBasicMaterial({ vertexColors: THREE.VertexColors, transparent: true, opacity: 0.78 });
+    fotolivroGroup.add(new THREE.LineSegments(_stemsGeom, _stemsMat));
     scene.add(fotolivroGroup);
 
 
@@ -5326,25 +5540,32 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         pin.position.y = gZ + cylH + 5.0;
       });
 
-      // Atualizar cilindros, anéis e pinos das 30 sub parcelas (200 m²)
-      subGroup.children.forEach((pGroup, idx) => {
+      // Atualizar cilindros, pinos e os 60 anéis instanciados das 30 sub-parcelas (200 m²)
+      _subPlotGroups.forEach((pGroup, idx) => {
         const p = subPlots[idx];
         const gZ = (p.z_ground || 1.25) * currentZScale;
         const hMax = (p.h_max || p.h_med || 8.0);
         const cylH = Math.max(3, hMax * currentZScale);
         const disc = pGroup.children[0];
-        const ring = pGroup.children[1];
-        const cyl = pGroup.children[2];
-        const topRing = pGroup.children[3];
-        const pin = pGroup.children[4];
+        const cyl = pGroup.children[1];
+        const pin = pGroup.children[2];
 
         disc.position.y = gZ + 0.2;
-        ring.position.y = gZ + 0.25;
-        cyl.scale.y = currentZScale / 2.5;
+        cyl.scale.y = cylH;
         cyl.position.y = gZ + cylH / 2;
-        topRing.position.y = gZ + cylH;
         pin.position.y = gZ + cylH + 3.0;
+
+        const rec = _subRingRecords[idx];
+        _tmpScale.set(rec.rScale, rec.rScale, 1);
+        _tmpPos.set(rec.x, gZ + 0.25, rec.z);
+        _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
+        rec.target.setMatrixAt(rec.baseIdx, _tmpMat4);
+        _tmpPos.set(rec.x, gZ + cylH, rec.z);
+        _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
+        rec.target.setMatrixAt(rec.topIdx, _tmpMat4);
       });
+      subRingsInterior.instanceMatrix.needsUpdate = true;
+      subRingsBorda.instanceMatrix.needsUpdate = true;
 
       // Atualizar marcador 3D do Sambaqui com a nova escala Z
       if (typeof sambaquiGroup !== 'undefined' && sambaquiGroup.children.length > 0) {
@@ -5957,12 +6178,11 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
     function smoothZoom(factor) {
       if (!camera || !controls) return;
-      const offset = camera.position.clone().sub(controls.target);
-      offset.multiplyScalar(factor);
-      const newPos = controls.target.clone().add(offset);
-      const dist = newPos.distanceTo(controls.target);
+      _tmpVecA.copy(camera.position).sub(controls.target).multiplyScalar(factor);
+      _tmpVecB.copy(controls.target).add(_tmpVecA);
+      const dist = _tmpVecB.distanceTo(controls.target);
       if (dist >= controls.minDistance && dist <= controls.maxDistance) {
-        camera.position.copy(newPos);
+        camera.position.copy(_tmpVecB);
         controls.update();
         if (window.requestRender) window.requestRender(6);
       }
@@ -5997,36 +6217,56 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
     }
 
+    var _flyRafId = null;
+    function _cancelFlyCamera() {
+      if (_flyRafId !== null) {
+        cancelAnimationFrame(_flyRafId);
+        _flyRafId = null;
+      }
+    }
     function flyCamera(px, py, pz, tx, ty, tz) {
-      const startPos = camera.position.clone();
-      const startTarget = controls.target.clone();
-      const endPos = new THREE.Vector3(px, py, pz);
-      const endTarget = new THREE.Vector3(tx, ty, tz);
+      _cancelFlyCamera();
+      _flyStartPos.copy(camera.position);
+      _flyStartTarget.copy(controls.target);
+      _flyEndPos.set(px, py, pz);
+      _flyEndTarget.set(tx, ty, tz);
       let progress = 0;
 
       function anim() {
+        _flyRafId = null;
+        if (document.hidden || !_isInViewport || !_parentVisible) return;
         progress += 0.035;
         if (progress > 1) progress = 1;
         const ease = 0.5 - Math.cos(progress * Math.PI) / 2;
-        camera.position.lerpVectors(startPos, endPos, ease);
-        controls.target.lerpVectors(startTarget, endTarget, ease);
+        camera.position.lerpVectors(_flyStartPos, _flyEndPos, ease);
+        controls.target.lerpVectors(_flyStartTarget, _flyEndTarget, ease);
         requestRender(3);
-        if (progress < 1) requestAnimationFrame(anim);
+        if (progress < 1) _flyRafId = requestAnimationFrame(anim);
       }
       anim();
     }
 
-    // === RENDERIZAÇÃO SOB DEMANDA FLUIDA (60 FPS CONTÍNUOS NA INTERAÇÃO • 0% GPU EM REPOUSO) ===
+    // === RENDERIZAÇÃO SOB DEMANDA FLUIDA (DIRTY FLAG • 0 FPS OCIOSOS • PAUSA EM ABA OCULTA / FORA DA VIEWPORT) ===
     var _rafId = null;
     var _pendingFrames = 0;
     var _isInteracting = false;
+    var _isInViewport = true;
+    var _parentVisible = true;
     var _lastAzimuth = NaN;
     var _compassDialEl = document.getElementById('compass-dial');
     const hoverTooltip = document.getElementById('hover-tooltip');
 
+    function _pauseMainLoop() {
+      if (_rafId !== null) {
+        cancelAnimationFrame(_rafId);
+        _rafId = null;
+      }
+      _cancelFlyCamera();
+    }
+
     function _renderOnDemand() {
       _rafId = null;
-      if (document.hidden) return;
+      if (document.hidden || !_isInViewport || !_parentVisible) return;
       if (typeof renderer === 'undefined' || typeof scene === 'undefined' || typeof camera === 'undefined' || typeof controls === 'undefined') {
         return;
       }
@@ -6054,9 +6294,10 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     }
 
     function requestRender(frames) {
+      if (document.hidden || !_isInViewport || !_parentVisible) return;
       var n = (typeof frames === 'number' && frames > 0) ? frames : 4;
       if (!_pendingFrames || n > _pendingFrames) _pendingFrames = n;
-      if (!_rafId) {
+      if (_rafId === null) {
         _rafId = requestAnimationFrame(_renderOnDemand);
       }
     }
@@ -6067,13 +6308,14 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     }
 
     function _beginInteraction() {
+      _cancelFlyCamera();
       _isInteracting = true;
       if (hoverTooltip) hoverTooltip.style.display = 'none';
       requestRender(12);
     }
     function _endInteraction() {
       _isInteracting = false;
-      requestRender(55); // Permite decaimento completo e suave da inércia (damping) + restauração da silhueta
+      requestRender(55); // Permite decaimento completo e suave da inércia (damping)
     }
 
     controls.addEventListener('start', _beginInteraction);
@@ -6095,9 +6337,83 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     window.addEventListener('blur', () => { if (_isInteracting) _endInteraction(); });
     window.addEventListener('keydown', () => requestRender(20));
 
+    // Pausa total quando a aba estiver oculta ou quando sair da viewport (IntersectionObserver + portal pai)
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) requestRender(4);
+      if (document.hidden) {
+        _pauseMainLoop();
+        if (typeof _pauseLidarLoop === 'function') _pauseLidarLoop();
+      } else if (_isInViewport && _parentVisible) {
+        requestRender(4);
+        if (typeof lidarLab !== 'undefined' && lidarLab.open && typeof requestLidarRender === 'function') {
+          requestLidarRender(4);
+        }
+      }
     });
+
+    if (typeof IntersectionObserver !== 'undefined' && container) {
+      const _vpObserver = new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        _isInViewport = entry.isIntersecting;
+        if (!_isInViewport) {
+          _pauseMainLoop();
+        } else if (!document.hidden && _parentVisible) {
+          requestRender(4);
+        }
+      }, { threshold: 0.01 });
+      _vpObserver.observe(container);
+    }
+
+    window.addEventListener('message', (ev) => {
+      if (!ev || !ev.data || ev.data.type !== 'pnml-webgl-visibility') return;
+      _parentVisible = !!ev.data.visible;
+      if (!_parentVisible) {
+        _pauseMainLoop();
+        if (typeof _pauseLidarLoop === 'function') _pauseLidarLoop();
+      } else if (!document.hidden && _isInViewport) {
+        requestRender(4);
+        if (typeof lidarLab !== 'undefined' && lidarLab.open && typeof requestLidarRender === 'function') {
+          requestLidarRender(4);
+        }
+      }
+    });
+
+    // Liberação explícita de memória GPU no descarregamento da página
+    function disposeAllWebGLResources() {
+      _pauseMainLoop();
+      if (typeof _pauseLidarLoop === 'function') _pauseLidarLoop();
+      const geoms = new Set();
+      const mats = new Set();
+      const texs = new Set();
+      scene.traverse((obj) => {
+        if (obj.geometry) geoms.add(obj.geometry);
+        if (obj.material) {
+          const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+          list.forEach((m) => {
+            if (!m) return;
+            mats.add(m);
+            if (m.map) texs.add(m.map);
+          });
+        }
+      });
+      Object.keys(_loadedTextures).forEach((k) => { if (_loadedTextures[k]) texs.add(_loadedTextures[k]); });
+      if (typeof orthoPreviewTex !== 'undefined' && orthoPreviewTex) texs.add(orthoPreviewTex);
+      if (window._sharedSpriteMats) {
+        Object.keys(window._sharedSpriteMats).forEach((k) => {
+          const sm = window._sharedSpriteMats[k];
+          if (sm) { mats.add(sm); if (sm.map) texs.add(sm.map); }
+        });
+      }
+      texs.forEach((t) => { try { t.dispose(); } catch (e) {} });
+      geoms.forEach((g) => { try { g.dispose(); } catch (e) {} });
+      mats.forEach((m) => { try { m.dispose(); } catch (e) {} });
+      if (typeof lidarLab !== 'undefined' && lidarLab.inited) {
+        try { _clearLidarContent(); } catch (e) {}
+        if (lidarLab.renderer) { try { lidarLab.renderer.dispose(); } catch (e) {} }
+      }
+      try { renderer.dispose(); } catch (e) {}
+    }
+    window.addEventListener('pagehide', disposeAllWebGLResources);
 
     // Trigger render on any UI click/input inside controls-panel or quick nav
     ['controls-panel', 'mobile-sectors-bar', 'mobile-quick-nav', 'compass-container', 'hud-restore-dock', 'top-bar'].forEach(id => {
@@ -6109,7 +6425,8 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
     });
 
-    // Iniciar (setTextureMode já executa updateMeshElevationsAndColors uma única vez)
+    // Iniciar (sincroniza botões de qualidade e monta malha uma única vez)
+    _syncQualityUI();
     setTextureMode('ortho');
     requestRender(10);
     setTimeout(() => requestRender(4), 600);
@@ -6119,7 +6436,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchMobile ? 1.25 : 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _dprCap));
       requestRender(4);
     });
 
@@ -6364,6 +6681,9 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       controls: null,
       contentGroup: null,
       rafId: null,
+      interacting: false,
+      pendingFrames: 0,
+      voxelMatCache: {},
     };
 
     function _setAttr(geom, name, attr) {
@@ -6420,15 +6740,22 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
       lidarLab.scene = new THREE.Scene();
       lidarLab.camera = new THREE.PerspectiveCamera(45, w / h, 0.2, 2000);
-      lidarLab.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      lidarLab.renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, alpha: true, powerPreference: 'high-performance' });
       lidarLab.renderer.setSize(w, h);
-      lidarLab.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      lidarLab.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _dprCap));
       wrap.appendChild(lidarLab.renderer.domElement);
 
       lidarLab.controls = new THREE.OrbitControls(lidarLab.camera, lidarLab.renderer.domElement);
       lidarLab.controls.enableDamping = true;
-      lidarLab.controls.dampingFactor = 0.08;
+      lidarLab.controls.dampingFactor = 0.10;
       lidarLab.controls.touchMode = 'rotate';
+      lidarLab.controls.addEventListener('start', () => { lidarLab.interacting = true; requestLidarRender(10); });
+      lidarLab.controls.addEventListener('change', () => requestLidarRender(4));
+      lidarLab.controls.addEventListener('end', () => { lidarLab.interacting = false; requestLidarRender(45); });
+      lidarLab.renderer.domElement.addEventListener('pointerdown', () => { lidarLab.interacting = true; requestLidarRender(10); }, { passive: true });
+      lidarLab.renderer.domElement.addEventListener('wheel', () => requestLidarRender(40), { passive: true });
+      window.addEventListener('pointerup', () => { if (lidarLab.interacting) { lidarLab.interacting = false; requestLidarRender(45); } }, { passive: true });
+      window.addEventListener('touchend', () => { if (lidarLab.interacting) { lidarLab.interacting = false; requestLidarRender(45); } }, { passive: true });
 
       const amb = new THREE.AmbientLight(0xffffff, 0.75);
       lidarLab.scene.add(amb);
@@ -6446,6 +6773,8 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         lidarLab.camera.aspect = ww / hh;
         lidarLab.camera.updateProjectionMatrix();
         lidarLab.renderer.setSize(ww, hh);
+        lidarLab.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _dprCap));
+        requestLidarRender(4);
       });
 
       lidarLab.inited = true;
@@ -6453,15 +6782,20 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
     function _clearLidarContent() {
       if (!lidarLab.contentGroup) return;
+      const geoms = new Set();
+      const mats = new Set();
       while (lidarLab.contentGroup.children.length > 0) {
         const obj = lidarLab.contentGroup.children[0];
-        if (obj.geometry) obj.geometry.dispose();
+        if (obj.geometry) geoms.add(obj.geometry);
         if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-          else obj.material.dispose();
+          if (Array.isArray(obj.material)) obj.material.forEach(m => { if (m) mats.add(m); });
+          else mats.add(obj.material);
         }
         lidarLab.contentGroup.remove(obj);
       }
+      geoms.forEach(g => { try { g.dispose(); } catch (e) {} });
+      mats.forEach(m => { try { m.dispose(); } catch (e) {} });
+      lidarLab.voxelMatCache = {};
     }
 
     function rebuildLidarScene(resetCam) {
@@ -6526,12 +6860,18 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         vMap.forEach((cnt, key) => {
           const [ix, iy, iz] = key.split(',').map(Number);
           const norm = Math.min(1, cnt / Math.max(1, p95));
-          const [r, g, b] = iz === 0 ? [0.18, 0.28, 0.55] : _spectralRGB(norm);
-          const mat = new THREE.MeshLambertMaterial({
-            color: new THREE.Color(r, g, b),
-            transparent: true,
-            opacity: iz === 0 ? 0.32 : (0.30 + 0.55 * norm),
-          });
+          const qIdx = iz === 0 ? -1 : Math.round(norm * 15);
+          let mat = lidarLab.voxelMatCache[qIdx];
+          if (!mat) {
+            const qNorm = qIdx < 0 ? 0 : (qIdx / 15);
+            const [r, g, b] = qIdx < 0 ? [0.18, 0.28, 0.55] : _spectralRGB(qNorm);
+            mat = new THREE.MeshLambertMaterial({
+              color: new THREE.Color(r, g, b),
+              transparent: true,
+              opacity: qIdx < 0 ? 0.32 : (0.30 + 0.55 * qNorm),
+            });
+            lidarLab.voxelMatCache[qIdx] = mat;
+          }
           const mesh = new THREE.Mesh(boxGeom, mat);
           mesh.position.set((ix + 0.5) * dx, (iz + 0.5) * dz * zScale, -(iy + 0.5) * dx);
           grp.add(mesh);
@@ -6700,6 +7040,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
 
       if (resetCam) resetLidarCamera();
+      requestLidarRender(6);
     }
 
     function resetLidarCamera() {
@@ -6719,17 +7060,41 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         lidarLab.controls.target.set(0, 6, 0);
       }
       lidarLab.controls.update();
+      requestLidarRender(6);
+    }
+
+    function _pauseLidarLoop() {
+      if (lidarLab.rafId !== null) {
+        cancelAnimationFrame(lidarLab.rafId);
+        lidarLab.rafId = null;
+      }
+    }
+
+    function requestLidarRender(frames) {
+      if (!lidarLab.open || document.hidden || !_parentVisible) return;
+      const n = (typeof frames === 'number' && frames > 0) ? frames : 4;
+      if (n > lidarLab.pendingFrames) lidarLab.pendingFrames = n;
+      if (lidarLab.rafId === null) {
+        lidarLab.rafId = requestAnimationFrame(_animateLidarLab);
+      }
     }
 
     function _animateLidarLab() {
-      if (!lidarLab.open) return;
-      lidarLab.rafId = requestAnimationFrame(_animateLidarLab);
+      lidarLab.rafId = null;
+      if (!lidarLab.open || document.hidden || !_parentVisible) return;
       if (lidarLab.autoRotate && lidarLab.contentGroup) {
         lidarLab.contentGroup.rotation.y += 0.0045;
       }
-      if (lidarLab.controls) lidarLab.controls.update();
+      let dampingActive = false;
+      if (lidarLab.controls) {
+        try { dampingActive = !!lidarLab.controls.update(); } catch (e) {}
+      }
       if (lidarLab.renderer && lidarLab.scene && lidarLab.camera) {
         lidarLab.renderer.render(lidarLab.scene, lidarLab.camera);
+      }
+      if (lidarLab.pendingFrames > 0) lidarLab.pendingFrames--;
+      if (lidarLab.autoRotate || lidarLab.interacting || dampingActive || lidarLab.pendingFrames > 0) {
+        lidarLab.rafId = requestAnimationFrame(_animateLidarLab);
       }
     }
 
@@ -6758,7 +7123,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
           lidarLab.camera.updateProjectionMatrix();
           lidarLab.renderer.setSize(wrap.clientWidth || 800, wrap.clientHeight || 480);
           rebuildLidarScene(true);
-          if (!lidarLab.rafId) _animateLidarLab();
+          requestLidarRender(6);
         }, 30);
       });
     }
@@ -6826,6 +7191,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         btn.classList.toggle('active', lidarLab.autoRotate);
         btn.innerHTML = lidarLab.autoRotate ? '🔄 Auto-Girar: ON' : '🔄 Auto-Girar: OFF';
       }
+      if (lidarLab.autoRotate) requestLidarRender(4);
     }
 
     document.addEventListener('keydown', function(ev) {
