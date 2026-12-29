@@ -222,8 +222,7 @@ h1, h2, h3, .font-serif-title {
 
 /* Navegação principal por abas (QR Code / Mobile-first friendly) */
 .portal-nav {
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.98);
   border-bottom: 1px solid var(--pnml-border);
   position: sticky;
   top: 0;
