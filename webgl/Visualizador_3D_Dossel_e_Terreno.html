@@ -317,7 +317,11 @@
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      transition: transform 0.1s ease-out;
+      will-change: transform;
+    }
+    #canvas-container canvas {
+      touch-action: none;
+      display: block;
     }
     .compass-label {
       position: absolute;
@@ -2499,8 +2503,17 @@ THREE.OrbitControls = function ( object, domElement ) {
 
 			}
 
-			spherical.theta += sphericalDelta.theta;
-			spherical.phi += sphericalDelta.phi;
+			if ( scope.enableDamping === true ) {
+
+				spherical.theta += sphericalDelta.theta * scope.dampingFactor;
+				spherical.phi += sphericalDelta.phi * scope.dampingFactor;
+
+			} else {
+
+				spherical.theta += sphericalDelta.theta;
+				spherical.phi += sphericalDelta.phi;
+
+			}
 
 			// restrict theta to be between desired limits
 			spherical.theta = Math.max( scope.minAzimuthAngle, Math.min( scope.maxAzimuthAngle, spherical.theta ) );
@@ -2517,7 +2530,15 @@ THREE.OrbitControls = function ( object, domElement ) {
 			spherical.radius = Math.max( scope.minDistance, Math.min( scope.maxDistance, spherical.radius ) );
 
 			// move target to panned location
-			scope.target.add( panOffset );
+			if ( scope.enableDamping === true ) {
+
+				scope.target.addScaledVector( panOffset, scope.dampingFactor );
+
+			} else {
+
+				scope.target.add( panOffset );
+
+			}
 
 			offset.setFromSpherical( spherical );
 
@@ -2534,6 +2555,10 @@ THREE.OrbitControls = function ( object, domElement ) {
 				sphericalDelta.phi *= ( 1 - scope.dampingFactor );
 
 				panOffset.multiplyScalar( 1 - scope.dampingFactor );
+
+				if ( Math.abs( sphericalDelta.theta ) < 1e-6 ) sphericalDelta.theta = 0;
+				if ( Math.abs( sphericalDelta.phi ) < 1e-6 ) sphericalDelta.phi = 0;
+				if ( panOffset.lengthSq() < 1e-10 ) panOffset.set( 0, 0, 0 );
 
 			} else {
 
@@ -2841,7 +2866,15 @@ THREE.OrbitControls = function ( object, domElement ) {
 
 		rotateStart.copy( rotateEnd );
 
-		scope.update();
+		if ( scope.enableDamping === false ) {
+
+			scope.update();
+
+		} else {
+
+			scope.dispatchEvent( changeEvent );
+
+		}
 
 	}
 
@@ -2863,7 +2896,15 @@ THREE.OrbitControls = function ( object, domElement ) {
 
 		dollyStart.copy( dollyEnd );
 
-		scope.update();
+		if ( scope.enableDamping === false ) {
+
+			scope.update();
+
+		} else {
+
+			scope.dispatchEvent( changeEvent );
+
+		}
 
 	}
 
@@ -2877,7 +2918,15 @@ THREE.OrbitControls = function ( object, domElement ) {
 
 		panStart.copy( panEnd );
 
-		scope.update();
+		if ( scope.enableDamping === false ) {
+
+			scope.update();
+
+		} else {
+
+			scope.dispatchEvent( changeEvent );
+
+		}
 
 	}
 
@@ -2909,7 +2958,15 @@ THREE.OrbitControls = function ( object, domElement ) {
 
 		}
 
-		scope.update();
+		if ( scope.enableDamping === false ) {
+
+			scope.update();
+
+		} else {
+
+			scope.dispatchEvent( changeEvent );
+
+		}
 
 	}
 
@@ -3077,7 +3134,15 @@ THREE.OrbitControls = function ( object, domElement ) {
 
 		rotateStart.copy( rotateEnd );
 
-		scope.update();
+		if ( scope.enableDamping === false ) {
+
+			scope.update();
+
+		} else {
+
+			scope.dispatchEvent( changeEvent );
+
+		}
 
 	}
 
@@ -3093,7 +3158,15 @@ THREE.OrbitControls = function ( object, domElement ) {
 
 			panStart.copy( panEnd );
 
-			scope.update();
+			if ( scope.enableDamping === false ) {
+
+				scope.update();
+
+			} else {
+
+				scope.dispatchEvent( changeEvent );
+
+			}
 
 		}
 
@@ -3133,7 +3206,15 @@ THREE.OrbitControls = function ( object, domElement ) {
 
 		}
 
-		scope.update();
+		if ( scope.enableDamping === false ) {
+
+			scope.update();
+
+		} else {
+
+			scope.dispatchEvent( changeEvent );
+
+		}
 
 	}
 
@@ -4131,10 +4212,14 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
     };
 
+    var _savedQualityPref = null;
     var currentQuality = isLowMemDevice ? '1k' : '2k';
     try {
       const savedQ = localStorage.getItem('pnml_3d_quality');
-      if (savedQ && QUALITY_PRESETS[savedQ]) currentQuality = savedQ;
+      if (savedQ && QUALITY_PRESETS[savedQ]) {
+        currentQuality = savedQ;
+        _savedQualityPref = savedQ;
+      }
     } catch (e) {}
 
     var _dprCap = QUALITY_PRESETS[currentQuality].dprCap;
@@ -4149,13 +4234,33 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     const _tmpMat4 = new THREE.Matrix4();
     const _tmpPos = new THREE.Vector3();
     const _tmpScale = new THREE.Vector3();
+    const _identityQuat = new THREE.Quaternion();
     const _flatRingQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: !isTouchMobile,
+      antialias: !isTouchMobile && !isLowMemDevice && currentQuality !== '1k',
       alpha: false,
       powerPreference: 'high-performance'
     });
+
+    // Diagnóstico de GPU / detecção de WebGL por software (ex.: SwiftShader / llvmpipe)
+    var _gpuRendererName = 'unknown';
+    var _isSoftwareGL = false;
+    try {
+      const _gl = renderer.getContext();
+      const _dbg = _gl && _gl.getExtension('WEBGL_debug_renderer_info');
+      if (_dbg) {
+        _gpuRendererName = String(_gl.getParameter(_dbg.UNMASKED_RENDERER_WEBGL) || 'unknown');
+      } else if (_gl) {
+        _gpuRendererName = String(_gl.getParameter(_gl.RENDERER) || 'unknown');
+      }
+      _isSoftwareGL = /swiftshader|llvmpipe|software|basic render|warp/i.test(_gpuRendererName);
+    } catch (e) {}
+    if (_isSoftwareGL && !_savedQualityPref && currentQuality !== '1k') {
+      currentQuality = '1k';
+      _dprCap = QUALITY_PRESETS['1k'].dprCap;
+    }
+
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _dprCap));
     renderer.shadowMap.enabled = false;
@@ -4166,11 +4271,11 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     
     // Inicia por padrão no modo 'rotate' (Girar 3D) tanto no desktop quanto no celular
     controls.touchMode = 'rotate';
-    controls.rotateSpeed = isTouchMobile ? 0.26 : 0.72;
-    controls.zoomSpeed = isTouchMobile ? 0.55 : 0.90;
-    controls.panSpeed = isTouchMobile ? 0.85 : 0.85;
+    controls.rotateSpeed = isTouchMobile ? 0.65 : 0.95;
+    controls.zoomSpeed = isTouchMobile ? 0.65 : 0.95;
+    controls.panSpeed = 1.0;
     controls.enablePan = true;
-    controls.dampingFactor = isTouchMobile ? 0.16 : 0.11;
+    controls.dampingFactor = isTouchMobile ? 0.16 : 0.14;
 
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controls.minDistance = 50;
@@ -4910,12 +5015,12 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     scene.add(macroGroup);
 
     // 5. Marcadores e Áreas Reais das 30 Sub-Parcelas ABA LiDAR (200 m² | r = 7,98 m)
-    // Compartilha geometrias base e apenas 2 paletas de materiais (Interior / Borda = 8 materiais em vez de 150)
+    // Todos os discs, cilindros, pinos e anéis instanciados (120 objetos -> apenas 8 draw calls!)
     const subGroup = new THREE.Group();
     subGroup.visible = true; // Ativo por padrão para visualização imediata
 
-    const _subDiscGeomCache = {};
-    const _subCylGeomCache = {};
+    const sharedSubDiscGeom = new THREE.CircleBufferGeometry(7.98, 18);
+    const sharedSubCylGeom = new THREE.CylinderBufferGeometry(7.98, 7.98, 1.0, 16, 1, true);
     const sharedSubRingGeom = new THREE.RingBufferGeometry(7.53, 7.98, 18);
     const sharedSubPinGeom = new THREE.SphereBufferGeometry(2.5, 10, 8);
     const _subMats = {
@@ -4933,8 +5038,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
     };
 
-    const _subRingRecords = [];
-    const _subPlotGroups = [];
+    const _subPlotInstances = [];
     let _nIntPlots = 0;
     let _nBorPlots = 0;
     subPlots.forEach(p => {
@@ -4942,78 +5046,152 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       else _nBorPlots++;
     });
 
-    // 60 anéis agrupados em apenas 2 InstancedMesh (60 draw calls -> 2 draw calls!)
-    const subRingsInterior = new THREE.InstancedMesh(sharedSubRingGeom, _subMats.interior.ring, Math.max(1, _nIntPlots * 2));
-    const subRingsBorda = new THREE.InstancedMesh(sharedSubRingGeom, _subMats.borda.ring, Math.max(1, _nBorPlots * 2));
-    subRingsInterior.frustumCulled = false;
-    subRingsBorda.frustumCulled = false;
+    const _intCount = Math.max(1, _nIntPlots);
+    const _borCount = Math.max(1, _nBorPlots);
+    const subDiscsInterior = new THREE.InstancedMesh(sharedSubDiscGeom, _subMats.interior.disc, _intCount);
+    const subDiscsBorda    = new THREE.InstancedMesh(sharedSubDiscGeom, _subMats.borda.disc,    _borCount);
+    const subCylsInterior  = new THREE.InstancedMesh(sharedSubCylGeom,  _subMats.interior.cyl,  _intCount);
+    const subCylsBorda     = new THREE.InstancedMesh(sharedSubCylGeom,  _subMats.borda.cyl,     _borCount);
+    const subPinsInterior  = new THREE.InstancedMesh(sharedSubPinGeom,  _subMats.interior.pin,  _intCount);
+    const subPinsBorda     = new THREE.InstancedMesh(sharedSubPinGeom,  _subMats.borda.pin,     _borCount);
+    const subRingsInterior = new THREE.InstancedMesh(sharedSubRingGeom, _subMats.interior.ring, _intCount * 2);
+    const subRingsBorda    = new THREE.InstancedMesh(sharedSubRingGeom, _subMats.borda.ring,    _borCount * 2);
+    [subDiscsInterior, subDiscsBorda, subCylsInterior, subCylsBorda, subPinsInterior, subPinsBorda, subRingsInterior, subRingsBorda].forEach(im => {
+      im.frustumCulled = false;
+    });
+
+    let _intIdx = 0;
+    let _borIdx = 0;
     let _intRingCursor = 0;
     let _borRingCursor = 0;
 
+    function _writeSubPlotMatrices(rec, zScale) {
+      const gZ = rec.gZ0 * zScale;
+      const cylH = Math.max(3, rec.hMax * zScale);
+      const discTarget = rec.isInterior ? subDiscsInterior : subDiscsBorda;
+      const cylTarget  = rec.isInterior ? subCylsInterior  : subCylsBorda;
+      const pinTarget  = rec.isInterior ? subPinsInterior  : subPinsBorda;
+      const ringTarget = rec.isInterior ? subRingsInterior : subRingsBorda;
+
+      // Disco no solo
+      _tmpScale.set(rec.rScale, rec.rScale, 1);
+      _tmpPos.set(rec.x, gZ + 0.2, rec.z);
+      _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
+      discTarget.setMatrixAt(rec.idx, _tmpMat4);
+
+      // Cilindro volumétrico
+      _tmpScale.set(rec.rScale, cylH, rec.rScale);
+      _tmpPos.set(rec.x, gZ + cylH / 2, rec.z);
+      _tmpMat4.compose(_tmpPos, _identityQuat, _tmpScale);
+      cylTarget.setMatrixAt(rec.idx, _tmpMat4);
+
+      // Pino esférico no topo
+      _tmpScale.set(1, 1, 1);
+      _tmpPos.set(rec.x, gZ + cylH + 3.0, rec.z);
+      _tmpMat4.compose(_tmpPos, _identityQuat, _tmpScale);
+      pinTarget.setMatrixAt(rec.idx, _tmpMat4);
+
+      // Anéis (base e topo)
+      _tmpScale.set(rec.rScale, rec.rScale, 1);
+      _tmpPos.set(rec.x, gZ + 0.25, rec.z);
+      _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
+      ringTarget.setMatrixAt(rec.baseRingIdx, _tmpMat4);
+      _tmpPos.set(rec.x, gZ + cylH, rec.z);
+      _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
+      ringTarget.setMatrixAt(rec.topRingIdx, _tmpMat4);
+    }
+
+    function _flagSubPlotMatricesDirty() {
+      subDiscsInterior.instanceMatrix.needsUpdate = true;
+      subDiscsBorda.instanceMatrix.needsUpdate = true;
+      subCylsInterior.instanceMatrix.needsUpdate = true;
+      subCylsBorda.instanceMatrix.needsUpdate = true;
+      subPinsInterior.instanceMatrix.needsUpdate = true;
+      subPinsBorda.instanceMatrix.needsUpdate = true;
+      subRingsInterior.instanceMatrix.needsUpdate = true;
+      subRingsBorda.instanceMatrix.needsUpdate = true;
+    }
+
     subPlots.forEach(p => {
-      const pGroup = new THREE.Group();
-      pGroup.position.set(p.x, 0, p.z);
-
       const isInterior = (p.name && p.name.includes('Interior')) || (p.estrato === 'Interior');
-      const mats = isInterior ? _subMats.interior : _subMats.borda;
-      const gZ = (p.z_ground || 1.25) * currentZScale;
-      const hMax = (p.h_max || p.h_med || 8.0);
-      const cylH = Math.max(3, hMax * currentZScale);
-      const rKey = String(p.raio);
-      const rScale = (p.raio || 7.98) / 7.98;
-
-      if (!_subDiscGeomCache[rKey]) _subDiscGeomCache[rKey] = new THREE.CircleBufferGeometry(p.raio, 18);
-      if (!_subCylGeomCache[rKey])  _subCylGeomCache[rKey]  = new THREE.CylinderBufferGeometry(p.raio, p.raio, 1.0, 16, 1, true);
-
-      // 0. Disco preenchido no solo (Área física de amostragem = 200 m²)
-      const disc = new THREE.Mesh(_subDiscGeomCache[rKey], mats.disc);
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.y = gZ + 0.2;
-      disc.userData = p;
-      pGroup.add(disc);
-
-      // 1. Cilindro volumétrico 3D (altura controlada via scale.y)
-      const cyl = new THREE.Mesh(_subCylGeomCache[rKey], mats.cyl);
-      cyl.scale.y = cylH;
-      cyl.position.y = gZ + cylH / 2;
-      cyl.userData = p;
-      pGroup.add(cyl);
-
-      // 2. Pino marcador central no topo (Esfera para clique fácil)
-      const pin = new THREE.Mesh(sharedSubPinGeom, mats.pin);
-      pin.position.y = gZ + cylH + 3.0;
-      pin.userData = p;
-      pGroup.add(pin);
-
-      // Registra instâncias dos anéis (base e topo) no InstancedMesh correspondente
-      const instTarget = isInterior ? subRingsInterior : subRingsBorda;
-      const baseIdx = isInterior ? _intRingCursor++ : _borRingCursor++;
-      const topIdx = isInterior ? _intRingCursor++ : _borRingCursor++;
-      _tmpScale.set(rScale, rScale, 1);
-      _tmpPos.set(p.x, gZ + 0.25, p.z);
-      _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
-      instTarget.setMatrixAt(baseIdx, _tmpMat4);
-      _tmpPos.set(p.x, gZ + cylH, p.z);
-      _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
-      instTarget.setMatrixAt(topIdx, _tmpMat4);
-      _subRingRecords.push({ target: instTarget, baseIdx: baseIdx, topIdx: topIdx, x: p.x, z: p.z, rScale: rScale });
-
-      raycastMeshes.push(pin, cyl, disc);
-      _subPlotGroups.push(pGroup);
-      subGroup.add(pGroup);
+      const idx = isInterior ? _intIdx++ : _borIdx++;
+      const baseRingIdx = isInterior ? _intRingCursor++ : _borRingCursor++;
+      const topRingIdx  = isInterior ? _intRingCursor++ : _borRingCursor++;
+      const rVal = p.raio || 7.98;
+      const rec = {
+        plot: p,
+        isInterior: isInterior,
+        idx: idx,
+        baseRingIdx: baseRingIdx,
+        topRingIdx: topRingIdx,
+        x: p.x,
+        z: p.z,
+        rScale: rVal / 7.98,
+        rHit: rVal,
+        gZ0: p.z_ground || 1.25,
+        hMax: p.h_max || p.h_med || 8.0
+      };
+      _writeSubPlotMatrices(rec, currentZScale);
+      _subPlotInstances.push(rec);
     });
-    subRingsInterior.instanceMatrix.needsUpdate = true;
-    subRingsBorda.instanceMatrix.needsUpdate = true;
-    subGroup.add(subRingsInterior);
-    subGroup.add(subRingsBorda);
+    _flagSubPlotMatricesDirty();
+
+    subGroup.add(subDiscsInterior, subDiscsBorda, subCylsInterior, subCylsBorda, subPinsInterior, subPinsBorda, subRingsInterior, subRingsBorda);
     scene.add(subGroup);
 
+    // Raycasting analítico ultrarrápido (< 0,01 ms, zero alocações) para sub-parcelas instanciadas
+    function pickSubPlotByRay(ray) {
+      if (!subGroup || !subGroup.visible || !_subPlotInstances.length) return null;
+      let bestPlot = null;
+      let bestDistSq = Infinity;
+      for (let i = 0; i < _subPlotInstances.length; i++) {
+        const rec = _subPlotInstances[i];
+        const gZ = rec.gZ0 * currentZScale;
+        const cylH = Math.max(3, rec.hMax * currentZScale);
+        const hitR = Math.max(rec.rHit, cylH * 0.55) + 2.5;
+        _tmpVecA.set(rec.x, gZ + cylH * 0.5, rec.z);
+        if (ray.distanceSqToPoint(_tmpVecA) <= hitR * hitR) {
+          const dSq = ray.origin.distanceToSquared(_tmpVecA);
+          if (dSq < bestDistSq) {
+            bestDistSq = dSq;
+            bestPlot = rec.plot;
+          }
+        }
+      }
+      return bestPlot ? { plot: bestPlot, distance: Math.sqrt(bestDistSq) } : null;
+    }
+
     // 6. Marcadores do Fotolivro (360°, Flora, Fauna e Drone)
-    // Todas as 22 hastes verticais agrupadas em 1 único LineSegments (22 -> 1 draw call!)
+    // Geometrias BufferGeometry únicas + cache de materiais + 1 único LineSegments para as 22 hastes
     const fotolivroGroup = new THREE.Group();
     const anim360Rings = [];
     const _stemPositions = new Float32Array(fotolivroPoints.length * 6);
     const _stemColors = new Float32Array(fotolivroPoints.length * 6);
+
+    const _sharedFotoGeoms = {
+      sphere360: new THREE.SphereBufferGeometry(7.0, 14, 12),
+      ring360:   new THREE.RingBufferGeometry(9.0, 11.5, 24),
+      drone:     new THREE.OctahedronBufferGeometry(6.0),
+      beacon:    new THREE.CylinderBufferGeometry(4.5, 6.0, 10.0, 18),
+      ringRel:   new THREE.RingBufferGeometry(8.5, 11.0, 24),
+      pinCone:   new THREE.ConeBufferGeometry(3.5, 8.0, 10),
+      pinHead:   new THREE.SphereBufferGeometry(4.5, 10, 8)
+    };
+    const _sharedFotoMats = {};
+    function _getFotoMat(kind, col) {
+      const key = kind + '|' + col.getHexString();
+      let m = _sharedFotoMats[key];
+      if (!m) {
+        if (kind === 'sphere360')   m = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.7 });
+        else if (kind === 'ring')   m = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+        else if (kind === 'drone')  m = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.75 });
+        else if (kind === 'beacon') m = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.8 });
+        else if (kind === 'pin')    m = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.4 });
+        else                        m = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.6 });
+        _sharedFotoMats[key] = m;
+      }
+      return m;
+    }
 
     fotolivroPoints.forEach((p, _pIdx) => {
       const pGroup = new THREE.Group();
@@ -5029,76 +5207,44 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       _stemColors[_off + 3] = col.r; _stemColors[_off + 4] = col.g; _stemColors[_off + 5] = col.b;
 
       if (p.tipo === '360') {
-        // Marcador 360: Esfera pulsante com anel giratório
-        const sphereGeom = new THREE.SphereBufferGeometry(7.0, 14, 12);
-        const sphereMat = new THREE.MeshLambertMaterial({
-          color: col,
-          emissive: col,
-          emissiveIntensity: 0.7
-        });
-        const sphere = new THREE.Mesh(sphereGeom, sphereMat);
+        const sphere = new THREE.Mesh(_sharedFotoGeoms.sphere360, _getFotoMat('sphere360', col));
         sphere.position.y = hZ;
         sphere.userData = p;
         pGroup.add(sphere);
         raycastMeshes.push(sphere);
 
-        // Anel orbital giratório
-        const ringGeom = new THREE.RingGeometry(9.0, 11.5, 32);
-        const ringMat = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
-        const ring = new THREE.Mesh(ringGeom, ringMat);
+        const ring = new THREE.Mesh(_sharedFotoGeoms.ring360, _getFotoMat('ring', col));
         ring.position.y = hZ;
         ring.rotation.x = Math.PI / 2;
         pGroup.add(ring);
         anim360Rings.push(ring);
 
-            } else if (p.tipo === 'drone') {
-        // Marcador Drone: Octaedro elevado no céu com ícone pequeno original de helicóptero (🚁)
-        const droneGeom = new THREE.OctahedronGeometry(6.0);
-        const droneMat = new THREE.MeshLambertMaterial({
-          color: col,
-          emissive: col,
-          emissiveIntensity: 0.75
-        });
-        const droneMesh = new THREE.Mesh(droneGeom, droneMat);
+      } else if (p.tipo === 'drone') {
+        const droneMesh = new THREE.Mesh(_sharedFotoGeoms.drone, _getFotoMat('drone', col));
         droneMesh.position.y = hZ;
         droneMesh.userData = p;
         pGroup.add(droneMesh);
         raycastMeshes.push(droneMesh);
 
       } else if (p.tipo === 'relive') {
-        // Marcador Náutico Relive: Baliza náutica cilíndrica com anel orbital azul marinho
-        const beaconGeom = new THREE.CylinderGeometry(4.5, 6.0, 10.0, 24);
-        const beaconMat = new THREE.MeshLambertMaterial({
-          color: col,
-          emissive: col,
-          emissiveIntensity: 0.8
-        });
-        const beacon = new THREE.Mesh(beaconGeom, beaconMat);
+        const beacon = new THREE.Mesh(_sharedFotoGeoms.beacon, _getFotoMat('beacon', col));
         beacon.position.y = hZ;
         beacon.userData = p;
         pGroup.add(beacon);
         raycastMeshes.push(beacon);
 
-        // Anel giratório náutico
-        const ringGeom = new THREE.RingGeometry(8.5, 11.0, 32);
-        const ringMat = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
-        const ring = new THREE.Mesh(ringGeom, ringMat);
+        const ring = new THREE.Mesh(_sharedFotoGeoms.ringRel, _getFotoMat('ring', col));
         ring.position.y = hZ;
         ring.rotation.x = Math.PI / 2;
         pGroup.add(ring);
         anim360Rings.push(ring);
       } else {
-        // Marcador Flora / Fauna: Pin cônico apontando para o dossel com esfera topo
-        const pinGeom = new THREE.ConeBufferGeometry(3.5, 8.0, 10);
-        const pinMat = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.4 });
-        const pin = new THREE.Mesh(pinGeom, pinMat);
+        const pin = new THREE.Mesh(_sharedFotoGeoms.pinCone, _getFotoMat('pin', col));
         pin.position.y = hZ;
         pin.rotation.x = Math.PI;
         pGroup.add(pin);
 
-        const headGeom = new THREE.SphereBufferGeometry(4.5, 10, 8);
-        const headMat = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.6 });
-        const head = new THREE.Mesh(headGeom, headMat);
+        const head = new THREE.Mesh(_sharedFotoGeoms.pinHead, _getFotoMat('head', col));
         head.position.y = hZ + 4.5;
         head.userData = p;
         pGroup.add(head);
@@ -5326,10 +5472,17 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       raycaster.setFromCamera(mouse, camera);
 
       const intersects = raycaster.intersectObjects(raycastMeshes);
-      if (intersects.length > 0) {
-        const plot = intersects[0].object.userData;
-        openPlotModal(plot);
-        controls.target.set(plot.x, (plot.h_max || 5) * currentZScale, plot.z);
+      const subHit = pickSubPlotByRay(raycaster.ray);
+      let pickedPlot = null;
+      if (subHit && (!intersects.length || subHit.distance < intersects[0].distance)) {
+        pickedPlot = subHit.plot;
+      } else if (intersects.length > 0) {
+        pickedPlot = intersects[0].object.userData;
+      }
+      if (pickedPlot) {
+        openPlotModal(pickedPlot);
+        controls.target.set(pickedPlot.x, (pickedPlot.h_max || 5) * currentZScale, pickedPlot.z);
+        if (window.requestRender) window.requestRender(6);
       }
     }
 
@@ -5540,32 +5693,11 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         pin.position.y = gZ + cylH + 5.0;
       });
 
-      // Atualizar cilindros, pinos e os 60 anéis instanciados das 30 sub-parcelas (200 m²)
-      _subPlotGroups.forEach((pGroup, idx) => {
-        const p = subPlots[idx];
-        const gZ = (p.z_ground || 1.25) * currentZScale;
-        const hMax = (p.h_max || p.h_med || 8.0);
-        const cylH = Math.max(3, hMax * currentZScale);
-        const disc = pGroup.children[0];
-        const cyl = pGroup.children[1];
-        const pin = pGroup.children[2];
-
-        disc.position.y = gZ + 0.2;
-        cyl.scale.y = cylH;
-        cyl.position.y = gZ + cylH / 2;
-        pin.position.y = gZ + cylH + 3.0;
-
-        const rec = _subRingRecords[idx];
-        _tmpScale.set(rec.rScale, rec.rScale, 1);
-        _tmpPos.set(rec.x, gZ + 0.25, rec.z);
-        _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
-        rec.target.setMatrixAt(rec.baseIdx, _tmpMat4);
-        _tmpPos.set(rec.x, gZ + cylH, rec.z);
-        _tmpMat4.compose(_tmpPos, _flatRingQuat, _tmpScale);
-        rec.target.setMatrixAt(rec.topIdx, _tmpMat4);
-      });
-      subRingsInterior.instanceMatrix.needsUpdate = true;
-      subRingsBorda.instanceMatrix.needsUpdate = true;
+      // Atualizar todos os 8 InstancedMesh das 30 sub-parcelas (200 m²)
+      for (let idx = 0; idx < _subPlotInstances.length; idx++) {
+        _writeSubPlotMatrices(_subPlotInstances[idx], currentZScale);
+      }
+      _flagSubPlotMatricesDirty();
 
       // Atualizar marcador 3D do Sambaqui com a nova escala Z
       if (typeof sambaquiGroup !== 'undefined' && sambaquiGroup.children.length > 0) {
@@ -6254,7 +6386,32 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     var _parentVisible = true;
     var _lastAzimuth = NaN;
     var _compassDialEl = document.getElementById('compass-dial');
+    var _compassContainerEl = document.getElementById('compass-container');
     const hoverTooltip = document.getElementById('hover-tooltip');
+    var _tooltipVisible = false;
+    var _emaRenderMs = 0;
+    var _slowDragFrames = 0;
+    var _dynDprActive = false;
+    var _restoreDprTimer = null;
+
+    function _hideHoverTooltip() {
+      if (_tooltipVisible && hoverTooltip) {
+        hoverTooltip.style.display = 'none';
+        _tooltipVisible = false;
+      }
+    }
+
+    function _restoreFullDpr() {
+      if (!_dynDprActive) return;
+      _dynDprActive = false;
+      _slowDragFrames = 0;
+      const targetDpr = Math.min(window.devicePixelRatio || 1, _dprCap);
+      if (Math.abs(renderer.getPixelRatio() - targetDpr) > 0.01) {
+        renderer.setPixelRatio(targetDpr);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      requestRender(3);
+    }
 
     function _pauseMainLoop() {
       if (_rafId !== null) {
@@ -6274,11 +6431,12 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       try { dampingActive = !!controls.update(); } catch (e) {}
 
       if (!_compassDialEl) _compassDialEl = document.getElementById('compass-dial');
-      if (_compassDialEl && controls) {
+      if (!_compassContainerEl) _compassContainerEl = document.getElementById('compass-container');
+      if (_compassDialEl && _compassContainerEl && !_compassContainerEl.classList.contains('hud-hidden') && controls) {
         var az = controls.getAzimuthalAngle();
-        if (isNaN(_lastAzimuth) || Math.abs(az - _lastAzimuth) > 0.001) {
+        if (isNaN(_lastAzimuth) || Math.abs(az - _lastAzimuth) > 0.015) {
           _lastAzimuth = az;
-          _compassDialEl.style.transform = 'rotate(' + az.toFixed(4) + 'rad)';
+          _compassDialEl.style.transform = 'rotate(' + az.toFixed(3) + 'rad)';
         }
       }
 
@@ -6286,7 +6444,28 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         flushDeferredTextureUploads();
       }
 
+      var t0 = performance.now();
       renderer.render(scene, camera);
+      var dt = performance.now() - t0;
+      _emaRenderMs = _emaRenderMs === 0 ? dt : (_emaRenderMs * 0.8 + dt * 0.2);
+
+      // Escala dinâmica temporária de DPR apenas se o GPU/software render estiver > 28 ms durante arraste
+      if (_isInteracting) {
+        if (_emaRenderMs > 28 && !_dynDprActive) {
+          _slowDragFrames++;
+          if (_slowDragFrames >= 4) {
+            const dragDpr = Math.max(0.65, _dprCap * 0.65);
+            if (dragDpr < renderer.getPixelRatio() - 0.05) {
+              _dynDprActive = true;
+              renderer.setPixelRatio(dragDpr);
+              renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+          }
+        } else if (_emaRenderMs < 18) {
+          _slowDragFrames = 0;
+        }
+      }
+
       if (_pendingFrames > 0) _pendingFrames--;
       if (_isInteracting || dampingActive || _pendingFrames > 0) {
         _rafId = requestAnimationFrame(_renderOnDemand);
@@ -6302,6 +6481,18 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
     }
     window.requestRender = requestRender;
+    window.pnmlPerfStats = function() {
+      return {
+        quality: currentQuality,
+        dpr: Number(renderer.getPixelRatio().toFixed(2)),
+        dynDprActive: _dynDprActive,
+        gpuRenderer: _gpuRendererName,
+        isSoftwareGL: _isSoftwareGL,
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        emaRenderMs: Number(_emaRenderMs.toFixed(2))
+      };
+    };
     if (typeof THREE !== 'undefined' && THREE.DefaultLoadingManager) {
       THREE.DefaultLoadingManager.onProgress = function() { requestRender(4); };
       THREE.DefaultLoadingManager.onLoad = function() { requestRender(8); };
@@ -6309,12 +6500,24 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
     function _beginInteraction() {
       _cancelFlyCamera();
+      if (_restoreDprTimer) {
+        clearTimeout(_restoreDprTimer);
+        _restoreDprTimer = null;
+      }
       _isInteracting = true;
-      if (hoverTooltip) hoverTooltip.style.display = 'none';
+      _hideHoverTooltip();
       requestRender(12);
     }
     function _endInteraction() {
       _isInteracting = false;
+      _slowDragFrames = 0;
+      if (_dynDprActive) {
+        if (_restoreDprTimer) clearTimeout(_restoreDprTimer);
+        _restoreDprTimer = setTimeout(() => {
+          _restoreDprTimer = null;
+          if (!_isInteracting) _restoreFullDpr();
+        }, 180);
+      }
       requestRender(55); // Permite decaimento completo e suave da inércia (damping)
     }
 
@@ -6476,14 +6679,14 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
     function onPointerMove(e) {
       if (_isInteracting || e.buttons !== 0 || isTouchMobile) {
-        if (hoverTooltip) hoverTooltip.style.display = 'none';
+        _hideHoverTooltip();
         return;
       }
       var now = performance.now();
       if (now - _lastHoverRayTs < 75) return;
       _lastHoverRayTs = now;
       if (e.target.closest('#controls-panel') || e.target.closest('#plot-modal') || e.target.closest('#top-bar') || e.target.closest('#phys-modal')) {
-        if (hoverTooltip) hoverTooltip.style.display = 'none';
+        _hideHoverTooltip();
         return;
       }
       mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -6491,8 +6694,14 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       raycaster.setFromCamera(mouse, camera);
 
       const intersects = raycaster.intersectObjects(raycastMeshes);
-      if (intersects.length > 0 && intersects[0].object.userData && intersects[0].object.userData.id) {
-        const p = intersects[0].object.userData;
+      const subHit = pickSubPlotByRay(raycaster.ray);
+      let p = null;
+      if (subHit && (!intersects.length || subHit.distance < intersects[0].distance)) {
+        p = subHit.plot;
+      } else if (intersects.length > 0 && intersects[0].object.userData && intersects[0].object.userData.id) {
+        p = intersects[0].object.userData;
+      }
+      if (p && p.id) {
         document.body.style.cursor = 'pointer';
         if (hoverTooltip) {
           hoverTooltip.style.left = e.clientX + 'px';
@@ -6510,11 +6719,14 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
             </div>
             <div style="font-size: 7pt; color: #64748b; margin-top: 4px; text-align: right;">(Clique para detalhes completos)</div>
           `;
-          hoverTooltip.style.display = 'block';
+          if (!_tooltipVisible) {
+            hoverTooltip.style.display = 'block';
+            _tooltipVisible = true;
+          }
         }
       } else {
         document.body.style.cursor = 'default';
-        if (hoverTooltip) hoverTooltip.style.display = 'none';
+        _hideHoverTooltip();
       }
     }
 
@@ -6747,7 +6959,8 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
       lidarLab.controls = new THREE.OrbitControls(lidarLab.camera, lidarLab.renderer.domElement);
       lidarLab.controls.enableDamping = true;
-      lidarLab.controls.dampingFactor = 0.10;
+      lidarLab.controls.dampingFactor = 0.14;
+      lidarLab.controls.rotateSpeed = 0.9;
       lidarLab.controls.touchMode = 'rotate';
       lidarLab.controls.addEventListener('start', () => { lidarLab.interacting = true; requestLidarRender(10); });
       lidarLab.controls.addEventListener('change', () => requestLidarRender(4));
