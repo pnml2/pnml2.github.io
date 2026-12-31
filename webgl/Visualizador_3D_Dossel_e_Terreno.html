@@ -6380,6 +6380,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
 
     // === RENDERIZAÇÃO SOB DEMANDA FLUIDA (DIRTY FLAG • 0 FPS OCIOSOS • PAUSA EM ABA OCULTA / FORA DA VIEWPORT) ===
     var _rafId = null;
+    var _inRenderFrame = false;
     var _pendingFrames = 0;
     var _isInteracting = false;
     var _isInViewport = true;
@@ -6427,6 +6428,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       if (typeof renderer === 'undefined' || typeof scene === 'undefined' || typeof camera === 'undefined' || typeof controls === 'undefined') {
         return;
       }
+      _inRenderFrame = true;
       var dampingActive = false;
       try { dampingActive = !!controls.update(); } catch (e) {}
 
@@ -6466,8 +6468,9 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
         }
       }
 
+      _inRenderFrame = false;
       if (_pendingFrames > 0) _pendingFrames--;
-      if (_isInteracting || dampingActive || _pendingFrames > 0) {
+      if ((_isInteracting || dampingActive || _pendingFrames > 0) && _rafId === null) {
         _rafId = requestAnimationFrame(_renderOnDemand);
       }
     }
@@ -6476,7 +6479,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       if (document.hidden || !_isInViewport || !_parentVisible) return;
       var n = (typeof frames === 'number' && frames > 0) ? frames : 4;
       if (!_pendingFrames || n > _pendingFrames) _pendingFrames = n;
-      if (_rafId === null) {
+      if (_rafId === null && !_inRenderFrame) {
         _rafId = requestAnimationFrame(_renderOnDemand);
       }
     }
@@ -7283,11 +7286,12 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       }
     }
 
+    var _inLidarFrame = false;
     function requestLidarRender(frames) {
       if (!lidarLab.open || document.hidden || !_parentVisible) return;
       const n = (typeof frames === 'number' && frames > 0) ? frames : 4;
       if (n > lidarLab.pendingFrames) lidarLab.pendingFrames = n;
-      if (lidarLab.rafId === null) {
+      if (lidarLab.rafId === null && !_inLidarFrame) {
         lidarLab.rafId = requestAnimationFrame(_animateLidarLab);
       }
     }
@@ -7295,6 +7299,7 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
     function _animateLidarLab() {
       lidarLab.rafId = null;
       if (!lidarLab.open || document.hidden || !_parentVisible) return;
+      _inLidarFrame = true;
       if (lidarLab.autoRotate && lidarLab.contentGroup) {
         lidarLab.contentGroup.rotation.y += 0.0045;
       }
@@ -7305,8 +7310,9 @@ Object.defineProperties( THREE.OrbitControls.prototype, {
       if (lidarLab.renderer && lidarLab.scene && lidarLab.camera) {
         lidarLab.renderer.render(lidarLab.scene, lidarLab.camera);
       }
+      _inLidarFrame = false;
       if (lidarLab.pendingFrames > 0) lidarLab.pendingFrames--;
-      if (lidarLab.autoRotate || lidarLab.interacting || dampingActive || lidarLab.pendingFrames > 0) {
+      if ((lidarLab.autoRotate || lidarLab.interacting || dampingActive || lidarLab.pendingFrames > 0) && lidarLab.rafId === null) {
         lidarLab.rafId = requestAnimationFrame(_animateLidarLab);
       }
     }
